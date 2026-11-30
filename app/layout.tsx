@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-   title: "Ofir Avivi | Portfolio",
-   description: "Ofir Avivi's personal portfolio website",
+  title: "Ofir Avivi | Portfolio",
+  description: "Ofir Avivi's personal portfolio website",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
