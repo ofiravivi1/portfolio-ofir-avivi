@@ -1,3 +1,33 @@
+import type { IconType } from "react-icons";
+import {
+  FaCode,
+  FaDatabase,
+  FaGithub,
+  FaHtml5,
+  FaJs,
+  FaLinux,
+  FaNodeJs,
+  FaPython,
+  FaReact,
+  FaSitemap,
+} from "react-icons/fa";
+import { SiC, SiCplusplus } from "react-icons/si";
+
+const skills: { name: string; icon: IconType }[] = [
+  { name: "HTML", icon: FaHtml5 },
+  { name: "JavaScript", icon: FaJs },
+  { name: "React", icon: FaReact },
+  { name: "Node.js", icon: FaNodeJs },
+  { name: "Python", icon: FaPython },
+  { name: "C", icon: SiC },
+  { name: "C++", icon: SiCplusplus },
+  { name: "SQL", icon: FaDatabase },
+  { name: "Linux", icon: FaLinux },
+  { name: "GitHub", icon: FaGithub },
+  { name: "VS Code", icon: FaCode },
+  { name: "Networking", icon: FaSitemap },
+];
+
 export default function Home() {
   return (
     <main className="flex flex-1 flex-col bg-white font-sans dark:bg-black">
@@ -24,6 +54,30 @@ export default function Home() {
           systems running reliably. Right now I am working on my first personal
           projects, and this website is one of them.
         </p>
+      </section>
+
+      <section id="skills" className="mx-auto w-full max-w-2xl px-6 pb-24">
+        <h2 className="text-3xl font-semibold tracking-tight text-black dark:text-zinc-50">
+          Skills
+        </h2>
+        <ul className="mt-12 grid grid-cols-4 gap-x-8 gap-y-12 sm:grid-cols-6">
+          {skills.map(({ name, icon: Icon }) => (
+            <li
+              key={name}
+              tabIndex={0}
+              className="group relative flex justify-center text-zinc-800 outline-none dark:text-zinc-100"
+            >
+              <Icon
+                size={48}
+                aria-hidden="true"
+                className="transition-transform group-hover:scale-110 group-focus:scale-110"
+              />
+              <span className="pointer-events-none absolute -top-9 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus:opacity-100 dark:bg-zinc-100 dark:text-zinc-900">
+                {name}
+              </span>
+            </li>
+          ))}
+        </ul>
       </section>
     </main>
   );

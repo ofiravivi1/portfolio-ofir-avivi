@@ -18,3 +18,11 @@ test("the home page has an About Me section", () => {
   const about = screen.getByRole("heading", { level: 2, name: "About Me" });
   expect(about).toBeDefined();
 });
+
+test("the home page lists my skills", () => {
+  render(<Page />);
+  const skills = screen.getByRole("heading", { level: 2, name: "Skills" });
+  expect(skills).toBeDefined();
+  expect(screen.getByText("Python")).toBeDefined();
+  expect(screen.getByText("C++")).toBeDefined();
+});
