@@ -19,7 +19,7 @@ export default function ThemeToggle() {
       type="button"
       onClick={toggleTheme}
       aria-label="Switch between light and dark mode"
-      className="fixed top-4 right-4 z-10 rounded-full border border-zinc-200 bg-white p-3 text-zinc-800 transition-colors hover:bg-zinc-100 dark:border-zinc-800 dark:bg-black dark:text-zinc-100 dark:hover:bg-zinc-900"
+      className="fixed top-2 right-4 z-20 rounded-full border border-zinc-200 bg-white p-3 text-zinc-800 transition-colors hover:bg-zinc-100 dark:border-zinc-800 dark:bg-black dark:text-zinc-100 dark:hover:bg-zinc-900"
     >
       <BsSunFill size={20} aria-hidden="true" className="hidden dark:block" />
       <BsMoonFill size={18} aria-hidden="true" className="block dark:hidden" />

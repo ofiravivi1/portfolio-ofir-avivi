@@ -31,7 +31,10 @@ const skills: { name: string; icon: IconType }[] = [
 export default function Home() {
   return (
     <main className="flex flex-1 flex-col bg-white font-sans dark:bg-black">
-      <section className="flex min-h-[80svh] flex-col items-center justify-center gap-4 px-6 text-center">
+      <section
+        id="home"
+        className="flex min-h-[80svh] flex-col items-center justify-center gap-4 px-6 text-center"
+      >
         <h1 className="text-5xl font-semibold tracking-tight text-black dark:text-zinc-50">
           Ofir Avivi
         </h1>
