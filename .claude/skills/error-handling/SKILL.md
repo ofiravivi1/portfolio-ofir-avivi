@@ -18,15 +18,17 @@ Every error response from `app/api/` is JSON with the same shape and the right s
 { "error": "Short message a visitor can read" }
 ```
 
-| Situation                                             | Status | Message to the visitor                                         |
-| ----------------------------------------------------- | ------ | -------------------------------------------------------------- |
-| Body is not valid JSON or fails validation            | `400`  | "Your message could not be sent. Please try again."            |
-| Message too long                                      | `400`  | "That message is too long. Please keep it under N characters." |
-| Rate limit hit                                        | `429`  | "Too many messages. Please wait a minute and try again."       |
-| AI Gateway or model fails, credit used up, auth fails | `503`  | "The chat is resting right now. Please try again later."       |
-| Anything else unexpected                              | `500`  | "Something went wrong. Please try again."                      |
+| Situation                                                                                | Status | Message to the visitor                                         |
+| ---------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------- |
+| Body is not valid JSON, too large, or fails validation (shape, role, assistant length)   | `400`  | "Your message could not be sent. Please try again."            |
+| The visitor's own (last `user`) message is too long                                      | `400`  | "That message is too long. Please keep it under N characters." |
+| Rate limit hit                                                                           | `429`  | "Too many messages. Please wait a minute and try again."       |
+| Required environment variable missing, or the rate limiter itself fails                  | `503`  | "The chat is resting right now. Please try again later."       |
+| Anything else unexpected before streaming starts                                         | `500`  | "Something went wrong. Please try again."                      |
+| AI Gateway or model fails, credit used up, auth fails (arrives during streaming, see §2) | stream | "The chat is resting right now. Please try again later."       |
 
-- Keep these messages in one place (one constants object), not as strings scattered in the code.
+- Keep these messages in one constants module (e.g. `lib/chat-errors.ts`), not as strings scattered in the code. The module holds only visitor-facing text, so the client may import it too (it must not import `server-only` modules).
+- Build the "too long" message from the same constant the validator uses for the `user` limit, so N is never out of date. Use it only for the visitor's own message; an over-long `assistant` message or an over-size body means the history was tampered with or grew too big, so it gets the generic `400` message.
 - `429` responses include a `Retry-After` header (seconds).
 - Never send `error.message`, a stack trace, the provider's raw error or the model name to the client.
 
@@ -34,43 +36,54 @@ Every error response from `app/api/` is JSON with the same shape and the right s
 
 - Parse the body inside `try`; a `request.json()` failure is a `400`, not a crash.
 - Validate before calling the model, and return early with the matching status.
-- Wrap the model call so a failure before streaming starts becomes a `503`/`500` JSON response.
-- Errors during streaming do not throw to the route. Pass `onError` to `streamText` to log them, and pass `onError` to `toUIMessageStreamResponse` that returns only a generic visitor message.
+- Check required environment variables before calling the model; a missing one is a `503` JSON response.
+- `streamText` returns at once and does not throw when the gateway or model fails: those errors (credit used up, auth, network, model errors) arrive later, inside the stream, after the `200` status was already sent. A `try/catch` around `streamText` does not catch them, so do not promise a `503` for them.
+- Handle stream errors with `onError`: pass `onError` to `streamText` to log them, and pass `onError` to `toUIMessageStreamResponse` that returns a visitor message from the constants module (the "resting" message), never the original error.
+- Keep a `try/catch` around the whole handler for anything that does throw synchronously; it answers `500` with the generic message.
 - Log with `console.error` and a short tag, e.g. `console.error("[chat] model call failed", { status, name })`. Log the error type and status, never secrets, tokens or full conversation text.
-- Never swallow an error silently: an empty `catch {}` is not allowed. Every `catch` either handles the error (returns a response) or logs and rethrows.
+- Never swallow an error silently: an empty `catch {}` is not allowed. Every `catch` either handles the error (logs it and returns a response) or logs and rethrows.
 
 ## 3. Client: always show a state
 
 The chat UI built with `useChat` must handle every `status`:
 
 - `submitted` / `streaming`: show a typing indicator and disable the send button so the same message is not sent twice. Offer a stop button while streaming (`stop()`).
-- `error`: show the generic message next to the conversation, plus a "Try again" button that calls `regenerate()`. Keep the visitor's earlier messages on screen.
+- `error`: show the error message next to the conversation, plus a "Try again" button that calls `regenerate()`. Keep the visitor's earlier messages on screen.
 - `ready`: input is enabled again; keep focus in the input.
-- Clear the input only after the message was accepted for sending; if sending fails, the visitor's text is not lost.
-- Show `error` to the visitor only as the generic message; log the details with `console.error` in development only.
+- Clear the input when `sendMessage` is called. `useChat` adds the visitor's message to `messages` right away, so it is not lost if sending fails, and "Try again" (`regenerate()`) resends it. Do not also leave the text in the input, or the visitor can send it a second time.
+- Which message to show: `useChat` puts the response body (for a JSON error, the `{ "error": ... }` text) or the stream's `onError` text into `error.message`. Show it only if, after parsing, it exactly matches one of the messages in the constants module; otherwise show the generic message. This way the visitor sees "too long" or "too many messages" and can act on it, and nothing unexpected ever reaches the screen.
+- For a `400` "too long" error, "Try again" would resend the same message: let the visitor edit instead (put the text back in the input and remove the rejected message from `messages` with `setMessages`).
+- Log the details with `console.error` in development only.
 
 ## 4. Fail safe, not open
 
 - If a required environment variable is missing, the route answers `503` and logs which variable name is missing (never its value). It does not fall back to another model or key.
-- If the rate limiter itself fails, log it and allow the request only if the other caps (message count, length, `maxOutputTokens`) still apply.
-- A failure in the chat never breaks the rest of the page: the chat widget catches its own errors and the portfolio keeps working.
+- If the rate limiter itself fails, log it and answer `503`. Do not let the request through: a limiter that can be made to fail must not turn into no limit at all.
+- A failure in the chat never breaks the rest of the page. Wrap the chat widget in a React error boundary (a client `ErrorBoundary` component around the widget, not the route's `error.tsx`) that shows a small fallback such as "The chat is unavailable right now". `try/catch` does not catch render errors.
 
 ## 5. Test the failure paths
 
-For each route, tests cover at least:
+For each route, tests cover at least, each with one exact status:
 
 - invalid JSON -> `400`
-- validation failure -> `400`
+- body over the size limit -> `400`
+- validation failure (missing `messages`, a `system` role, a non-text part, an over-long `assistant` message) -> `400` with the generic message
+- the visitor's message too long -> `400` with the "too long" message
+- missing required environment variable -> `503`
 - rate limit -> `429` with `Retry-After`
-- model throws -> `503` or `500` with the generic message, and the response does not contain the original error text
+- rate limiter throws -> `503`
+- model fails during streaming (the mock's stream errors, it does not throw from `streamText`) -> the stream carries the "resting" message, and the response does not contain the original error text
+- unexpected synchronous error -> `500` with the generic message
 
 Mock the model call in tests; tests never call the real AI Gateway.
 
 ## Checklist before finishing a change
 
 - [ ] Every error response is `{ "error": string }` with the correct status code.
-- [ ] Visitor messages come from one constants object and reveal nothing internal.
+- [ ] Visitor messages come from one constants module and reveal nothing internal.
 - [ ] No empty `catch`; server errors are logged with a tag and without secrets.
-- [ ] Streaming errors are handled with `onError`.
-- [ ] The UI handles `submitted`, `streaming`, `error` and `ready`, and offers "Try again".
+- [ ] Stream errors are handled with `onError`, not with `try/catch` around `streamText`.
+- [ ] The rate limiter fails closed (`503`).
+- [ ] The UI handles `submitted`, `streaming`, `error` and `ready`, shows only known messages, and offers "Try again".
+- [ ] The chat widget sits inside an error boundary.
 - [ ] Failure paths have tests, with the model mocked.
