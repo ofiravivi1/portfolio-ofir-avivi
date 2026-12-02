@@ -19,7 +19,7 @@ Anyone on the internet can open it, so treat every request as coming from a stra
 
 - All AI calls live in a route handler under `app/api/` (for the chat: `app/api/chat/route.ts`).
 - Client components only send the user's text to `/api/chat`. They never import the system prompt, the model name or the AI SDK's server functions.
-- Modules that hold the system prompt or profile data start with `import "server-only";`.
+- Modules that hold the system prompt or profile data start with `import "server-only";`. If lint or type-check cannot resolve it, add the `server-only` package to `package.json` in the same PR.
 
 ## 3. Assume everything in the system prompt is public
 
@@ -34,23 +34,28 @@ Anyone on the internet can open it, so treat every request as coming from a stra
 
 ## 5. Validate input and cap cost on every request
 
+The whole conversation comes from the browser, so treat all of it as untrusted, including messages that claim to be from the assistant.
+
 The route must check, before calling the model, and answer `400` when a check fails:
 
-- The body has the expected shape (a `messages` array).
-- Only the last N messages are sent to the model (keep N in one constant, e.g. 10).
-- Each user message has a maximum length (e.g. 500 characters).
+- The request body is not larger than a fixed size (e.g. 20 KB).
+- The body has the expected shape: a `messages` array that is not empty and not far longer than N (e.g. at most 50).
+- Every message has role `user` or `assistant` (never `system`) and only text parts.
+- Every message, whatever its role, is within a maximum length (e.g. 500 characters for `user`, 2000 for `assistant`).
 
-And always:
+Then, on every request:
 
+- Send only the last N messages to the model (keep N in one constant, e.g. 10). Older messages are dropped, not rejected, so a long chat keeps working.
 - Set `maxOutputTokens` so one answer cannot run long.
 - Keep the model name in one constant and use a small, cheap model (Haiku).
-- Apply a per-visitor rate limit and answer `429` when it is hit.
+- Apply a per-visitor rate limit and answer `429` when it is hit. An in-memory counter on Vercel resets between server instances, so it is best-effort only.
 - The real spending cap is the AI Gateway's free credit: never turn on auto top-up.
 
 ## 6. Render answers safely
 
 - Show model output as text or through a markdown renderer that escapes HTML.
 - Never use `dangerouslySetInnerHTML` for chat messages.
+- Links in answers may only use `http:`, `https:` or `mailto:` URLs (never `javascript:`), and open in a new tab with `rel="noopener noreferrer"`.
 
 ## 7. Errors do not leak internals
 
@@ -61,7 +66,7 @@ And always:
 
 - [ ] No secret in code, in a `NEXT_PUBLIC_` variable, in logs or in git.
 - [ ] Model calls happen only in `app/api/`; server-only modules are marked.
-- [ ] Input is validated; message count, message length and output tokens are capped.
+- [ ] Body size, roles and every message's length are validated; only the last N messages reach the model; output tokens are capped.
 - [ ] Rate limit is in place.
 - [ ] The system prompt holds only public information and keeps the bot on topic.
 - [ ] Errors shown to the user are generic.
