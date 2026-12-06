@@ -7,7 +7,8 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import Chat, { chatRequestBody } from "../app/chat";
+import Chat from "../app/chat";
+import { chatRequestBody } from "../app/chat-provider";
 import ChatErrorBoundary from "../app/chat-error-boundary";
 import { CHAT_ERRORS, visitorErrorMessage } from "../lib/chat-errors";
 import { MESSAGES_SENT_TO_MODEL } from "../lib/chat/limits";
