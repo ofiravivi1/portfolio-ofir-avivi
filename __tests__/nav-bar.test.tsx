@@ -20,9 +20,6 @@ test("the navigation bar links to each section", () => {
   expect(
     screen.getByRole("link", { name: "Projects" }).getAttribute("href"),
   ).toBe("#projects");
-  expect(screen.getByRole("link", { name: "Chat" }).getAttribute("href")).toBe(
-    "#chat",
-  );
   expect(
     screen.getByRole("link", { name: "Contact" }).getAttribute("href"),
   ).toBe("#contact");

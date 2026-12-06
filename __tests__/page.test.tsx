@@ -27,10 +27,8 @@ test("the home page lists my skills", () => {
   expect(screen.getByText("C++")).toBeDefined();
 });
 
-test("the home page has the chat", () => {
+test("the home page has a chat button and no chat section", () => {
   render(<Page />);
-  expect(
-    screen.getByRole("heading", { level: 2, name: "Ask About Me" }),
-  ).toBeDefined();
-  expect(screen.getByLabelText("Your question")).toBeDefined();
+  expect(screen.getByRole("button", { name: "Open chat" })).toBeDefined();
+  expect(screen.queryByLabelText("Your question")).toBeNull();
 });

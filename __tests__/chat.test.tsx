@@ -77,17 +77,11 @@ describe("Chat", () => {
     expect(body.messages).toHaveLength(1);
   });
 
-  test("a suggestion sends that question", async () => {
-    fetchMock.mockResolvedValue(answer("Python, C and more."));
+  test("an empty chat invites a question", () => {
     render(<Chat />);
 
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "Which programming languages does Ofir know?",
-      }),
-    );
-
-    expect(await screen.findByText("Python, C and more.")).toBeDefined();
+    expect(screen.getByText("Ask me anything about Ofir")).toBeDefined();
+    expect(screen.queryAllByRole("button", { name: /Ofir/ })).toHaveLength(0);
   });
 
   test("shows a known server error with a Try again button that resends", async () => {

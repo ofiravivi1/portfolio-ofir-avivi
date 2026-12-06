@@ -5,10 +5,8 @@ import {
   render,
   screen,
   within,
-  act,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import Chat from "../app/chat";
 import ChatLauncher from "../app/chat-launcher";
 import ChatMarkdown, { safeUrl } from "../app/chat-markdown";
 import { ChatProvider } from "../app/chat-provider";
@@ -96,70 +94,55 @@ describe("ChatMarkdown", () => {
 });
 
 describe("ChatLauncher", () => {
-  // A controllable IntersectionObserver: `setSectionVisible` reports the
-  // section entering or leaving the screen.
-  let report: ((visible: boolean) => void) | null = null;
-  function setSectionVisible(visible: boolean) {
-    act(() => report?.(visible));
-  }
-
-  beforeEach(() => {
-    report = null;
-    vi.stubGlobal(
-      "IntersectionObserver",
-      class {
-        constructor(callback: IntersectionObserverCallback) {
-          report = (visible) =>
-            callback(
-              [{ isIntersecting: visible } as IntersectionObserverEntry],
-              this as unknown as IntersectionObserver,
-            );
-        }
-        observe() {}
-        disconnect() {}
-      },
-    );
-  });
-
   function renderPage() {
     return render(
       <ChatProvider>
-        <section id="chat">
-          <Chat />
-        </section>
-        <ChatLauncher sectionId="chat" />
+        <ChatLauncher />
       </ChatProvider>,
     );
   }
 
-  test("opens a chat window that shares the conversation with the section", async () => {
-    fetchMock.mockResolvedValue(answer("Ofir studies at HIT."));
-    renderPage();
-
-    const section = screen.getByRole("log", { name: "Chat messages" });
-    fireEvent.change(screen.getByLabelText("Your question"), {
-      target: { value: "Where does Ofir study?" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    await within(section).findByText("Ofir studies at HIT.");
-
-    setSectionVisible(false);
+  function openChat() {
     fireEvent.click(screen.getByRole("button", { name: "Open chat" }));
+    return screen.getByRole("dialog", { name: "Chat" });
+  }
 
-    const dialog = screen.getByRole("dialog", { name: "Ask about Ofir" });
-    expect(within(dialog).getByText("Where does Ofir study?")).toBeDefined();
-    expect(within(dialog).getByText("Ofir studies at HIT.")).toBeDefined();
+  test("the button opens the chat with the cursor in the input", () => {
+    renderPage();
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    const dialog = openChat();
+
+    expect(
+      within(dialog).getByText("Ask me anything about Ofir"),
+    ).toBeDefined();
     expect(document.activeElement).toBe(
       within(dialog).getByLabelText("Your question"),
     );
   });
 
+  test("the conversation is kept when the window is closed and opened again", async () => {
+    fetchMock.mockResolvedValue(answer("Ofir studies at HIT."));
+    renderPage();
+
+    let dialog = openChat();
+    fireEvent.change(within(dialog).getByLabelText("Your question"), {
+      target: { value: "Where does Ofir study?" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Send" }));
+    await within(dialog).findByText("Ofir studies at HIT.");
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close chat" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    dialog = openChat();
+    expect(within(dialog).getByText("Where does Ofir study?")).toBeDefined();
+    expect(within(dialog).getByText("Ofir studies at HIT.")).toBeDefined();
+  });
+
   test("Escape closes the window and returns focus to the button", () => {
     renderPage();
-    setSectionVisible(false);
-
-    fireEvent.click(screen.getByRole("button", { name: "Open chat" }));
-    const dialog = screen.getByRole("dialog");
+    const dialog = openChat();
 
     fireEvent.keyDown(within(dialog).getByLabelText("Your question"), {
       key: "Escape",
@@ -171,60 +154,15 @@ describe("ChatLauncher", () => {
     expect(document.activeElement).toBe(button);
   });
 
-  test("the button stays hidden until the section check runs, and while the section is on screen", () => {
-    renderPage();
-    expect(screen.queryByRole("button", { name: "Open chat" })).toBeNull();
-
-    setSectionVisible(true);
-    expect(screen.queryByRole("button", { name: "Open chat" })).toBeNull();
-
-    setSectionVisible(false);
-    expect(screen.getByRole("button", { name: "Open chat" })).toBeDefined();
-  });
-
-  test("closing while the section is on screen moves focus to the section's chat", () => {
-    renderPage();
-    setSectionVisible(false);
-    fireEvent.click(screen.getByRole("button", { name: "Open chat" }));
-    setSectionVisible(true);
-
-    fireEvent.click(
-      within(screen.getByRole("dialog")).getByRole("button", {
-        name: "Close chat",
-      }),
-    );
-
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Open chat" })).toBeNull();
-    expect(document.activeElement).toBe(screen.getByLabelText("Your question"));
-  });
-
-  test("only the window's chat announces messages while it is open", () => {
-    renderPage();
-    setSectionVisible(false);
-    const [sectionLog] = screen.getAllByRole("log");
-    expect(sectionLog.getAttribute("aria-live")).toBe("polite");
-
-    fireEvent.click(screen.getByRole("button", { name: "Open chat" }));
-
-    const popupLog = within(screen.getByRole("dialog")).getByRole("log");
-    expect(popupLog.getAttribute("aria-live")).toBe("polite");
-    expect(sectionLog.getAttribute("aria-live")).toBe("off");
-  });
-
   test("Escape on the round button closes the window", () => {
     renderPage();
-    setSectionVisible(false);
-    fireEvent.click(screen.getByRole("button", { name: "Open chat" }));
+    const dialog = openChat();
 
     const roundButton = screen
       .getAllByRole("button", { name: "Close chat" })
-      .find((button) => !screen.getByRole("dialog").contains(button));
+      .find((button) => !dialog.contains(button));
     fireEvent.keyDown(roundButton!, { key: "Escape" });
 
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(
-      screen.getByRole("button", { name: "Open chat" }),
-    );
   });
 });
