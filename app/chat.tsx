@@ -1,10 +1,12 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport, type UIMessage } from "ai";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { UIMessage } from "ai";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { CHAT_ERRORS, visitorErrorMessage } from "@/lib/chat-errors";
-import { MAX_USER_CHARS, MESSAGES_SENT_TO_MODEL } from "@/lib/chat/limits";
+import { MAX_USER_CHARS } from "@/lib/chat/limits";
+import ChatMarkdown from "./chat-markdown";
+import { useChatState, usePopupOpen } from "./chat-provider";
 
 const SUGGESTIONS = [
   "What is Ofir studying?",
@@ -12,29 +14,35 @@ const SUGGESTIONS = [
   "Tell me about Ofir's projects",
 ];
 
-/**
- * The request body: only the messages the server will use, so a long chat
- * never hits the server's message or body-size limits.
- */
-export function chatRequestBody(messages: UIMessage[]) {
-  return { messages: messages.slice(-MESSAGES_SENT_TO_MODEL) };
-}
-
-const transport = new DefaultChatTransport({
-  api: "/api/chat",
-  prepareSendMessagesRequest: ({ messages }) => ({
-    body: chatRequestBody(messages),
-  }),
-});
-
 function messageText(message: UIMessage): string {
   return message.parts
     .map((part) => (part.type === "text" ? part.text : ""))
     .join("");
 }
 
-export default function Chat() {
+type ChatProps = {
+  /** Extra classes for the chat's outer box. */
+  className?: string;
+  /** This chat is the one in the floating window. */
+  inPopup?: boolean;
+  /** Height of the message list, e.g. smaller in the floating popup. */
+  logClassName?: string;
+  /** Focus the input when the chat appears (the popup opening). */
+  autoFocus?: boolean;
+};
+
+export default function Chat({
+  className = "",
+  logClassName = "h-96",
+  inPopup = false,
+  autoFocus = false,
+}: ChatProps) {
+  const [popupOpen] = usePopupOpen();
+  // While the window is open, only its chat announces new messages, so screen
+  // readers don't read every answer twice.
+  const announce = inPopup || !popupOpen;
   const [input, setInput] = useState("");
+  const inputId = useId();
   const {
     messages,
     setMessages,
@@ -44,14 +52,7 @@ export default function Chat() {
     status,
     error,
     clearError,
-  } = useChat({
-    transport,
-    onError: (err) => {
-      if (process.env.NODE_ENV === "development") {
-        console.error("[chat]", err);
-      }
-    },
-  });
+  } = useChat({ chat: useChatState() });
   const inputRef = useRef<HTMLInputElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
 
@@ -108,14 +109,16 @@ export default function Chat() {
   }
 
   return (
-    <div className="flex flex-col rounded-2xl border border-zinc-200 dark:border-zinc-800">
+    <div
+      className={`flex flex-col rounded-2xl border border-zinc-200 dark:border-zinc-800 ${className}`}
+    >
       <div
         ref={logRef}
         role="log"
         aria-label="Chat messages"
-        aria-live="polite"
+        aria-live={announce ? "polite" : "off"}
         aria-busy={busy}
-        className="flex h-96 flex-col gap-3 overflow-y-auto p-4"
+        className={`flex flex-col gap-3 overflow-y-auto p-4 ${logClassName}`}
       >
         {messages.length === 0 && (
           <div className="m-auto flex flex-col items-center gap-3 text-center">
@@ -144,14 +147,18 @@ export default function Chat() {
           return (
             <div
               key={message.id}
-              className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2 leading-7 ${
+              className={`max-w-[85%] rounded-2xl px-4 py-2 leading-7 ${
                 fromVisitor
                   ? "self-end bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
                   : "self-start bg-zinc-100 text-zinc-900 dark:bg-zinc-900 dark:text-zinc-100"
               }`}
             >
               <span className="sr-only">{fromVisitor ? "You: " : "Bot: "}</span>
-              {text}
+              {fromVisitor ? (
+                <span className="whitespace-pre-wrap">{text}</span>
+              ) : (
+                <ChatMarkdown text={text} />
+              )}
             </div>
           );
         })}
@@ -201,11 +208,12 @@ export default function Chat() {
         onSubmit={onSubmit}
         className="flex gap-2 border-t border-zinc-200 p-3 dark:border-zinc-800"
       >
-        <label htmlFor="chat-input" className="sr-only">
+        <label htmlFor={inputId} className="sr-only">
           Your question
         </label>
         <input
-          id="chat-input"
+          id={inputId}
+          autoFocus={autoFocus}
           ref={inputRef}
           value={input}
           onChange={(event) => setInput(event.target.value)}
