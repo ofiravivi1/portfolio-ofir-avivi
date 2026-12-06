@@ -211,4 +211,20 @@ describe("ChatLauncher", () => {
     expect(popupLog.getAttribute("aria-live")).toBe("polite");
     expect(sectionLog.getAttribute("aria-live")).toBe("off");
   });
+
+  test("Escape on the round button closes the window", () => {
+    renderPage();
+    setSectionVisible(false);
+    fireEvent.click(screen.getByRole("button", { name: "Open chat" }));
+
+    const roundButton = screen
+      .getAllByRole("button", { name: "Close chat" })
+      .find((button) => !screen.getByRole("dialog").contains(button));
+    fireEvent.keyDown(roundButton!, { key: "Escape" });
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Open chat" }),
+    );
+  });
 });

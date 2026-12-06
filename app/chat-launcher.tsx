@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { FaCommentDots, FaTimes } from "react-icons/fa";
 import Chat from "./chat";
 import ChatErrorBoundary from "./chat-error-boundary";
@@ -40,6 +40,11 @@ export default function ChatLauncher({ sectionId }: { sectionId: string }) {
     target?.focus({ preventScroll: true });
   }
 
+  // Escape closes the window from inside it and from the round button.
+  function closeOnEscape(event: KeyboardEvent) {
+    if (open && event.key === "Escape") close();
+  }
+
   const showButton = open || sectionVisible === false;
 
   return (
@@ -49,9 +54,7 @@ export default function ChatLauncher({ sectionId }: { sectionId: string }) {
           id={panelId}
           role="dialog"
           aria-labelledby={titleId}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") close();
-          }}
+          onKeyDown={closeOnEscape}
           className="fixed right-4 bottom-24 z-20 flex max-h-[calc(100dvh-7rem)] w-[min(24rem,calc(100vw-2rem))] flex-col rounded-2xl bg-white shadow-2xl ring-1 ring-zinc-200 dark:bg-zinc-950 dark:ring-zinc-800"
         >
           <div className="flex shrink-0 items-center justify-between px-4 pt-3 pb-2">
@@ -86,6 +89,7 @@ export default function ChatLauncher({ sectionId }: { sectionId: string }) {
           ref={buttonRef}
           type="button"
           onClick={() => (open ? close() : setOpen(true))}
+          onKeyDown={closeOnEscape}
           aria-expanded={open}
           aria-controls={open ? panelId : undefined}
           aria-label={open ? "Close chat" : "Open chat"}
