@@ -28,19 +28,21 @@ export function safeUrl(url: string): string {
 }
 
 const components: Components = {
-  a: ({ href, children }) =>
-    href ? (
+  a: ({ href, children }) => {
+    if (!href) return <>{children}</>;
+    // Web links open in a new tab; mailto stays here, or it leaves a blank tab.
+    const external = !href.startsWith("mailto:");
+    return (
       <a
         href={href}
-        target="_blank"
-        rel="noopener noreferrer"
+        target={external ? "_blank" : undefined}
+        rel={external ? "noopener noreferrer" : undefined}
         className="font-medium underline underline-offset-2"
       >
         {children}
       </a>
-    ) : (
-      <>{children}</>
-    ),
+    );
+  },
   p: ({ children }) => <p className="[&:not(:first-child)]:mt-2">{children}</p>,
   ul: ({ children }) => <ul className="mt-2 list-disc pl-5">{children}</ul>,
   ol: ({ children }) => <ol className="mt-2 list-decimal pl-5">{children}</ol>,

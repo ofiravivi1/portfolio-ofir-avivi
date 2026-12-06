@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { CHAT_ERRORS, visitorErrorMessage } from "@/lib/chat-errors";
 import { MAX_USER_CHARS } from "@/lib/chat/limits";
 import ChatMarkdown from "./chat-markdown";
-import { useChatState } from "./chat-provider";
+import { useChatState, usePopupOpen } from "./chat-provider";
 
 const SUGGESTIONS = [
   "What is Ofir studying?",
@@ -21,6 +21,10 @@ function messageText(message: UIMessage): string {
 }
 
 type ChatProps = {
+  /** Extra classes for the chat's outer box. */
+  className?: string;
+  /** This chat is the one in the floating window. */
+  inPopup?: boolean;
   /** Height of the message list, e.g. smaller in the floating popup. */
   logClassName?: string;
   /** Focus the input when the chat appears (the popup opening). */
@@ -28,9 +32,15 @@ type ChatProps = {
 };
 
 export default function Chat({
+  className = "",
   logClassName = "h-96",
+  inPopup = false,
   autoFocus = false,
 }: ChatProps) {
+  const [popupOpen] = usePopupOpen();
+  // While the window is open, only its chat announces new messages, so screen
+  // readers don't read every answer twice.
+  const announce = inPopup || !popupOpen;
   const [input, setInput] = useState("");
   const inputId = useId();
   const {
@@ -99,12 +109,14 @@ export default function Chat({
   }
 
   return (
-    <div className="flex flex-col rounded-2xl border border-zinc-200 dark:border-zinc-800">
+    <div
+      className={`flex flex-col rounded-2xl border border-zinc-200 dark:border-zinc-800 ${className}`}
+    >
       <div
         ref={logRef}
         role="log"
         aria-label="Chat messages"
-        aria-live="polite"
+        aria-live={announce ? "polite" : "off"}
         aria-busy={busy}
         className={`flex flex-col gap-3 overflow-y-auto p-4 ${logClassName}`}
       >

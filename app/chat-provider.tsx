@@ -31,13 +31,30 @@ function createChat() {
 
 const ChatContext = createContext<ChatState<UIMessage> | null>(null);
 
+type PopupState = readonly [open: boolean, setOpen: (open: boolean) => void];
+const PopupContext = createContext<PopupState | null>(null);
+
 /**
  * One conversation for the whole page, so the chat section and the floating
  * popup show the same messages.
  */
 export function ChatProvider({ children }: { children: ReactNode }) {
   const [chat] = useState(createChat);
-  return <ChatContext.Provider value={chat}>{children}</ChatContext.Provider>;
+  const [popupOpen, setPopupOpen] = useState(false);
+  return (
+    <ChatContext.Provider value={chat}>
+      <PopupContext.Provider value={[popupOpen, setPopupOpen]}>
+        {children}
+      </PopupContext.Provider>
+    </ChatContext.Provider>
+  );
+}
+
+/** Whether the floating chat window is open, shared across the page. */
+export function usePopupOpen(): PopupState {
+  const shared = useContext(PopupContext);
+  const [open, setOpen] = useState(false);
+  return shared ?? [open, setOpen];
 }
 
 /** The page's shared conversation, or a conversation of its own outside a ChatProvider. */

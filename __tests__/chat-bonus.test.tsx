@@ -5,6 +5,7 @@ import {
   render,
   screen,
   within,
+  act,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import Chat from "../app/chat";
@@ -58,9 +59,10 @@ describe("ChatMarkdown", () => {
     expect(link.getAttribute("href")).toBe("https://www.linkedin.com/in/x");
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
-    expect(
-      screen.getByRole("link", { name: "email" }).getAttribute("href"),
-    ).toBe("mailto:a@b.c");
+    const email = screen.getByRole("link", { name: "email" });
+    expect(email.getAttribute("href")).toBe("mailto:a@b.c");
+    // mailto opens the mail app in place, without leaving a blank tab.
+    expect(email.getAttribute("target")).toBeNull();
   });
 
   test("never renders a javascript: link, raw HTML or images", () => {
@@ -94,6 +96,31 @@ describe("ChatMarkdown", () => {
 });
 
 describe("ChatLauncher", () => {
+  // A controllable IntersectionObserver: `setSectionVisible` reports the
+  // section entering or leaving the screen.
+  let report: ((visible: boolean) => void) | null = null;
+  function setSectionVisible(visible: boolean) {
+    act(() => report?.(visible));
+  }
+
+  beforeEach(() => {
+    report = null;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          report = (visible) =>
+            callback(
+              [{ isIntersecting: visible } as IntersectionObserverEntry],
+              this as unknown as IntersectionObserver,
+            );
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+  });
+
   function renderPage() {
     return render(
       <ChatProvider>
@@ -116,6 +143,7 @@ describe("ChatLauncher", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await within(section).findByText("Ofir studies at HIT.");
 
+    setSectionVisible(false);
     fireEvent.click(screen.getByRole("button", { name: "Open chat" }));
 
     const dialog = screen.getByRole("dialog", { name: "Ask about Ofir" });
@@ -128,15 +156,59 @@ describe("ChatLauncher", () => {
 
   test("Escape closes the window and returns focus to the button", () => {
     renderPage();
+    setSectionVisible(false);
 
     fireEvent.click(screen.getByRole("button", { name: "Open chat" }));
-    expect(screen.getByRole("dialog")).toBeDefined();
+    const dialog = screen.getByRole("dialog");
 
-    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.keyDown(within(dialog).getByLabelText("Your question"), {
+      key: "Escape",
+    });
 
     expect(screen.queryByRole("dialog")).toBeNull();
     const button = screen.getByRole("button", { name: "Open chat" });
     expect(button.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(button);
+  });
+
+  test("the button stays hidden until the section check runs, and while the section is on screen", () => {
+    renderPage();
+    expect(screen.queryByRole("button", { name: "Open chat" })).toBeNull();
+
+    setSectionVisible(true);
+    expect(screen.queryByRole("button", { name: "Open chat" })).toBeNull();
+
+    setSectionVisible(false);
+    expect(screen.getByRole("button", { name: "Open chat" })).toBeDefined();
+  });
+
+  test("closing while the section is on screen moves focus to the section's chat", () => {
+    renderPage();
+    setSectionVisible(false);
+    fireEvent.click(screen.getByRole("button", { name: "Open chat" }));
+    setSectionVisible(true);
+
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Close chat",
+      }),
+    );
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open chat" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByLabelText("Your question"));
+  });
+
+  test("only the window's chat announces messages while it is open", () => {
+    renderPage();
+    setSectionVisible(false);
+    const [sectionLog] = screen.getAllByRole("log");
+    expect(sectionLog.getAttribute("aria-live")).toBe("polite");
+
+    fireEvent.click(screen.getByRole("button", { name: "Open chat" }));
+
+    const popupLog = within(screen.getByRole("dialog")).getByRole("log");
+    expect(popupLog.getAttribute("aria-live")).toBe("polite");
+    expect(sectionLog.getAttribute("aria-live")).toBe("off");
   });
 });

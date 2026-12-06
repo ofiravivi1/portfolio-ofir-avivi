@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { FaCommentDots, FaTimes } from "react-icons/fa";
 import Chat from "./chat";
 import ChatErrorBoundary from "./chat-error-boundary";
+import { usePopupOpen } from "./chat-provider";
 
 /**
  * A floating button that opens the chat in a small window over the page.
@@ -11,8 +12,10 @@ import ChatErrorBoundary from "./chat-error-boundary";
  * since the same chat is already in view there.
  */
 export default function ChatLauncher({ sectionId }: { sectionId: string }) {
-  const [open, setOpen] = useState(false);
-  const [sectionVisible, setSectionVisible] = useState(false);
+  const [open, setOpen] = usePopupOpen();
+  // null until the first check, so the button doesn't flash when the page
+  // loads already scrolled to the section.
+  const [sectionVisible, setSectionVisible] = useState<boolean | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const panelId = useId();
@@ -29,19 +32,15 @@ export default function ChatLauncher({ sectionId }: { sectionId: string }) {
 
   function close() {
     setOpen(false);
-    buttonRef.current?.focus();
+    // While the section is on screen the button hides, so give focus to the
+    // section's chat instead of losing it.
+    const target = sectionVisible
+      ? document.querySelector<HTMLInputElement>(`#${sectionId} input`)
+      : buttonRef.current;
+    target?.focus({ preventScroll: true });
   }
 
-  useEffect(() => {
-    if (!open) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") close();
-    }
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open]);
-
-  const showButton = open || !sectionVisible;
+  const showButton = open || sectionVisible === false;
 
   return (
     <>
@@ -50,9 +49,12 @@ export default function ChatLauncher({ sectionId }: { sectionId: string }) {
           id={panelId}
           role="dialog"
           aria-labelledby={titleId}
-          className="fixed right-4 bottom-24 z-20 flex w-[min(24rem,calc(100vw-2rem))] flex-col rounded-2xl bg-white shadow-2xl ring-1 ring-zinc-200 dark:bg-zinc-950 dark:ring-zinc-800"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") close();
+          }}
+          className="fixed right-4 bottom-24 z-20 flex max-h-[calc(100dvh-7rem)] w-[min(24rem,calc(100vw-2rem))] flex-col rounded-2xl bg-white shadow-2xl ring-1 ring-zinc-200 dark:bg-zinc-950 dark:ring-zinc-800"
         >
-          <div className="flex items-center justify-between px-4 pt-3 pb-2">
+          <div className="flex shrink-0 items-center justify-between px-4 pt-3 pb-2">
             <h2
               id={titleId}
               className="font-semibold text-black dark:text-zinc-50"
@@ -69,7 +71,12 @@ export default function ChatLauncher({ sectionId }: { sectionId: string }) {
             </button>
           </div>
           <ChatErrorBoundary>
-            <Chat logClassName="h-[min(22rem,50svh)]" autoFocus />
+            <Chat
+              className="min-h-0"
+              logClassName="h-[min(22rem,50dvh)] min-h-0"
+              inPopup
+              autoFocus
+            />
           </ChatErrorBoundary>
         </div>
       )}
