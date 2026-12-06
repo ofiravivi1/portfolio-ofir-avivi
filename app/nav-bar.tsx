@@ -3,6 +3,7 @@ const links = [
   { href: "#about", label: "About" },
   { href: "#skills", label: "Skills" },
   { href: "#projects", label: "Projects" },
+  { href: "#chat", label: "Chat" },
   { href: "#contact", label: "Contact" },
 ];
 
@@ -11,7 +12,7 @@ export default function NavBar() {
     <header className="fixed inset-x-0 top-0 z-10 bg-white/80 backdrop-blur dark:bg-black/80">
       <nav
         aria-label="Main"
-        className="mx-auto flex h-16 max-w-2xl items-center gap-4 pr-16 pl-4 text-sm sm:justify-center sm:gap-8 sm:px-6 sm:text-base"
+        className="mx-auto flex h-16 max-w-2xl items-center gap-3 overflow-x-auto pl-3 text-sm [scrollbar-width:none] after:w-14 after:shrink-0 after:content-[''] sm:after:hidden sm:justify-center sm:gap-8 sm:px-6 sm:text-base"
       >
         {links.map((link) => (
           <a

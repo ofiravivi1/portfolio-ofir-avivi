@@ -1,10 +1,9 @@
 // Limits for the chat. No secrets here, so the client may import it too.
 
 /**
- * Largest request body the route accepts, in bytes. Big enough for
- * MAX_MESSAGES at their length limits (with room for JSON overhead
- * and some non-ASCII text),
- * so a valid conversation is never rejected for its size.
+ * Largest request body the route accepts, in bytes. The chat UI sends only the
+ * last MESSAGES_SENT_TO_MODEL messages, so its requests stay far below this
+ * however long the chat gets; the limit is there to stop abuse.
  */
 export const MAX_BODY_BYTES = 200_000;
 
