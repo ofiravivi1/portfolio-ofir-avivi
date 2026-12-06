@@ -26,3 +26,11 @@ test("the home page lists my skills", () => {
   expect(screen.getByText("Python")).toBeDefined();
   expect(screen.getByText("C++")).toBeDefined();
 });
+
+test("the home page has the chat", () => {
+  render(<Page />);
+  expect(
+    screen.getByRole("heading", { level: 2, name: "Ask About Me" }),
+  ).toBeDefined();
+  expect(screen.getByLabelText("Your question")).toBeDefined();
+});
