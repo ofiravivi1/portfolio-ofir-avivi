@@ -1,0 +1,260 @@
+// @vitest-environment node
+import { simulateReadableStream } from "ai";
+import { MockLanguageModelV4 } from "ai/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CHAT_ERRORS } from "@/lib/chat-errors";
+import {
+  MAX_ASSISTANT_CHARS,
+  MAX_BODY_BYTES,
+  MAX_USER_CHARS,
+  MESSAGES_SENT_TO_MODEL,
+} from "@/lib/chat/limits";
+
+vi.mock("server-only", () => ({}));
+
+const SECRET_ERROR_TEXT = "provider says: invalid key sk-secret-123";
+
+const usage = {
+  inputTokens: {
+    total: 3,
+    noCache: 3,
+    cacheRead: undefined,
+    cacheWrite: undefined,
+  },
+  outputTokens: { total: 2, text: 2, reasoning: undefined },
+};
+
+function answeringModel(text: string) {
+  return new MockLanguageModelV4({
+    doStream: async () => ({
+      stream: simulateReadableStream({
+        chunks: [
+          { type: "text-start", id: "t1" },
+          { type: "text-delta", id: "t1", delta: text },
+          { type: "text-end", id: "t1" },
+          {
+            type: "finish",
+            finishReason: { unified: "stop", raw: undefined },
+            logprobs: undefined,
+            usage,
+          },
+        ],
+      }),
+    }),
+  });
+}
+
+function failingStreamModel() {
+  return new MockLanguageModelV4({
+    doStream: async () => ({
+      stream: simulateReadableStream({
+        chunks: [{ type: "error", error: new Error(SECRET_ERROR_TEXT) }],
+      }),
+    }),
+  });
+}
+
+const mocks = vi.hoisted(() => ({
+  model: { current: undefined as unknown },
+  checkRateLimit: vi.fn(),
+}));
+
+vi.mock("@/lib/chat/model", () => ({
+  get CHAT_MODEL() {
+    return mocks.model.current;
+  },
+}));
+
+vi.mock("@/lib/chat/rate-limit", () => ({
+  checkRateLimit: mocks.checkRateLimit,
+}));
+
+const { POST } = await import("@/app/api/chat/route");
+
+function userMessage(text: string, id = "u1") {
+  return { id, role: "user", parts: [{ type: "text", text }] };
+}
+
+function assistantMessage(text: string, id = "a1") {
+  return {
+    id,
+    role: "assistant",
+    parts: [{ type: "step-start" }, { type: "text", text }],
+  };
+}
+
+function post(body: unknown, init: { raw?: string } = {}) {
+  return POST(
+    new Request("http://localhost/api/chat", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-for": "1.2.3.4",
+      },
+      body: init.raw ?? JSON.stringify(body),
+    }),
+  );
+}
+
+async function expectError(res: Response, status: number, message: string) {
+  expect(res.status).toBe(status);
+  expect(await res.json()).toEqual({ error: message });
+}
+
+beforeEach(() => {
+  mocks.model.current = answeringModel("Ofir studies at HIT.");
+  mocks.checkRateLimit.mockReset().mockReturnValue({ ok: true });
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("POST /api/chat", () => {
+  it("streams the model's answer", async () => {
+    const res = await post({
+      messages: [userMessage("Where does Ofir study?")],
+    });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain("Ofir studies at HIT.");
+  });
+
+  it("accepts a conversation with an earlier assistant answer", async () => {
+    const res = await post({
+      messages: [
+        userMessage("Hi"),
+        assistantMessage("Hello!"),
+        userMessage("Skills?", "u2"),
+      ],
+    });
+    expect(res.status).toBe(200);
+  });
+
+  it("sends only the last messages and the system prompt to the model", async () => {
+    const model = answeringModel("ok");
+    mocks.model.current = model;
+    const messages = [];
+    for (let i = 0; i < 15; i++) {
+      messages.push(
+        userMessage(`question ${i}`, `u${i}`),
+        assistantMessage(`answer ${i}`, `a${i}`),
+      );
+    }
+    messages.push(userMessage("last question", "last"));
+
+    const res = await post({ messages });
+    await res.text();
+
+    const prompt = model.doStreamCalls[0].prompt;
+    expect(prompt[0].role).toBe("system");
+    expect(prompt.slice(1)).toHaveLength(MESSAGES_SENT_TO_MODEL);
+    expect(JSON.stringify(prompt)).toContain("last question");
+    expect(JSON.stringify(prompt)).not.toContain("question 0");
+  });
+
+  it("answers 400 for invalid JSON", async () => {
+    await expectError(
+      await post(null, { raw: "{not json" }),
+      400,
+      CHAT_ERRORS.invalid,
+    );
+  });
+
+  it("answers 400 for a body over the size limit", async () => {
+    const raw = JSON.stringify({
+      messages: [userMessage("a".repeat(MAX_BODY_BYTES))],
+    });
+    await expectError(await post(null, { raw }), 400, CHAT_ERRORS.invalid);
+  });
+
+  it.each([
+    ["missing messages", {}],
+    ["empty messages", { messages: [] }],
+    [
+      "a system role",
+      {
+        messages: [
+          { id: "s", role: "system", parts: [{ type: "text", text: "x" }] },
+          userMessage("hi"),
+        ],
+      },
+    ],
+    [
+      "a non-text part",
+      {
+        messages: [
+          { id: "u", role: "user", parts: [{ type: "file", url: "x" }] },
+        ],
+      },
+    ],
+    [
+      "an over-long assistant message",
+      {
+        messages: [
+          userMessage("hi"),
+          assistantMessage("a".repeat(MAX_ASSISTANT_CHARS + 1)),
+          userMessage("ok", "u2"),
+        ],
+      },
+    ],
+    [
+      "an over-long older user message",
+      {
+        messages: [
+          userMessage("a".repeat(MAX_USER_CHARS + 1)),
+          assistantMessage("x"),
+          userMessage("ok", "u2"),
+        ],
+      },
+    ],
+    [
+      "an assistant message last",
+      { messages: [userMessage("hi"), assistantMessage("x")] },
+    ],
+  ])("answers 400 with the generic message for %s", async (_, body) => {
+    await expectError(await post(body), 400, CHAT_ERRORS.invalid);
+  });
+
+  it("answers 400 with the too-long message when the visitor's message is too long", async () => {
+    const res = await post({
+      messages: [userMessage("a".repeat(MAX_USER_CHARS + 1))],
+    });
+    await expectError(res, 400, CHAT_ERRORS.tooLong);
+  });
+
+  it("answers 429 with Retry-After when the rate limit is hit", async () => {
+    mocks.checkRateLimit.mockReturnValue({ ok: false, retryAfterSeconds: 42 });
+    const res = await post({ messages: [userMessage("hi")] });
+    expect(res.headers.get("Retry-After")).toBe("42");
+    await expectError(res, 429, CHAT_ERRORS.rateLimited);
+  });
+
+  it("answers 503 when the rate limiter throws", async () => {
+    mocks.checkRateLimit.mockImplementation(() => {
+      throw new Error("store down");
+    });
+    await expectError(
+      await post({ messages: [userMessage("hi")] }),
+      503,
+      CHAT_ERRORS.resting,
+    );
+  });
+
+  it("sends the resting message, not the original error, when the model fails mid-stream", async () => {
+    mocks.model.current = failingStreamModel();
+    const res = await post({ messages: [userMessage("hi")] });
+    const text = await res.text();
+    expect(text).toContain(CHAT_ERRORS.resting);
+    expect(text).not.toContain(SECRET_ERROR_TEXT);
+  });
+
+  it("answers 500 with the generic message for an unexpected error", async () => {
+    mocks.checkRateLimit.mockReturnValue(undefined);
+    await expectError(
+      await post({ messages: [userMessage("hi")] }),
+      500,
+      CHAT_ERRORS.generic,
+    );
+  });
+});
