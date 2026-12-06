@@ -6,6 +6,7 @@ import { CHAT_ERRORS } from "@/lib/chat-errors";
 import {
   MAX_ASSISTANT_CHARS,
   MAX_BODY_BYTES,
+  MAX_OUTPUT_TOKENS,
   MAX_USER_CHARS,
   MESSAGES_SENT_TO_MODEL,
 } from "@/lib/chat/limits";
@@ -202,10 +203,14 @@ describe("POST /api/chat", () => {
   });
 
   it("accepts an answer as long as the model can write", async () => {
+    // Generous upper bound for English text: about 6 characters per token.
+    const longestAnswer = MAX_OUTPUT_TOKENS * 6;
+    expect(longestAnswer).toBeLessThanOrEqual(MAX_ASSISTANT_CHARS);
+
     const res = await post({
       messages: [
         userMessage("Tell me everything"),
-        assistantMessage("a".repeat(2_500)),
+        assistantMessage("a".repeat(longestAnswer)),
         userMessage("More?", "u2"),
       ],
     });
