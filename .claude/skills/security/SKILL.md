@@ -38,10 +38,10 @@ The whole conversation comes from the browser, so treat all of it as untrusted, 
 
 The route must check, before calling the model, and answer `400` when a check fails:
 
-- The request body is not larger than a fixed size (e.g. 20 KB).
+- The request body is not larger than a fixed size. Stop reading as soon as it passes the limit (read the stream, do not `request.text()` first). Size the limit so a valid conversation at the message limits below always fits, or long chats break.
 - The body has the expected shape: a `messages` array that is not empty and not far longer than N (e.g. at most 50).
-- Every message has role `user` or `assistant` (never `system`) and only text parts.
-- Every message, whatever its role, is within a maximum length (e.g. 500 characters for `user`, 2000 for `assistant`).
+- Every message has role `user` or `assistant` (never `system`). `user` messages have only text parts. `assistant` messages may also carry parts useChat stores without text for the model (`step-start`, `reasoning`, `source-url`, `source-document`): drop those instead of rejecting the request, and send only the text to the model. Any other part type is a `400`.
+- Every message, whatever its role, is within a maximum length (e.g. 500 characters for `user`). The `assistant` limit must be well above what `maxOutputTokens` can produce (e.g. 4000 characters for 400 tokens), or the bot's own long answer blocks the rest of the chat.
 
 Then, on every request:
 
@@ -49,6 +49,8 @@ Then, on every request:
 - Set `maxOutputTokens` so one answer cannot run long.
 - Keep the model name in one constant and use a small, cheap model (Haiku).
 - Apply a per-visitor rate limit and answer `429` when it is hit. An in-memory counter on Vercel resets between server instances, so it is best-effort only.
+- Identify the visitor by the IP Vercel sets (`ipAddress(request)` from `@vercel/functions`, which reads `x-real-ip`), never by the first `X-Forwarded-For` value, which a client can fake.
+- An in-memory store has a hard cap on entries: evict expired entries, then the oldest, so it cannot grow without bound.
 - The real spending cap is the AI Gateway's free credit: never turn on auto top-up.
 
 ## 6. Render answers safely

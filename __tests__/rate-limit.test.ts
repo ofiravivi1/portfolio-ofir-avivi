@@ -4,8 +4,12 @@ import { RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS } from "@/lib/chat/limits";
 
 vi.mock("server-only", () => ({}));
 
-const { checkRateLimit, resetRateLimit } =
-  await import("@/lib/chat/rate-limit");
+const {
+  checkRateLimit,
+  resetRateLimit,
+  trackedVisitors,
+  MAX_TRACKED_VISITORS,
+} = await import("@/lib/chat/rate-limit");
 
 beforeEach(() => resetRateLimit());
 
@@ -30,5 +34,18 @@ describe("checkRateLimit", () => {
     expect(checkRateLimit("visitor", RATE_LIMIT_WINDOW_MS)).toEqual({
       ok: true,
     });
+  });
+
+  it("never tracks more than MAX_TRACKED_VISITORS, even when all are active", () => {
+    for (let i = 0; i < MAX_TRACKED_VISITORS + 500; i++) {
+      checkRateLimit(`visitor-${i}`, 0);
+    }
+    expect(trackedVisitors()).toBe(MAX_TRACKED_VISITORS);
+  });
+
+  it("removes expired visitors first", () => {
+    checkRateLimit("old", 0);
+    checkRateLimit("new", RATE_LIMIT_WINDOW_MS);
+    expect(trackedVisitors()).toBe(1);
   });
 });

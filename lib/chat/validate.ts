@@ -5,6 +5,7 @@ import {
   MAX_ASSISTANT_CHARS,
   MAX_MESSAGES,
   MAX_USER_CHARS,
+  MESSAGES_SENT_TO_MODEL,
 } from "@/lib/chat/limits";
 
 export type ValidationResult =
@@ -12,6 +13,15 @@ export type ValidationResult =
   | { ok: false; reason: "invalid" | "tooLong" };
 
 const INVALID = { ok: false, reason: "invalid" } as const;
+
+// Parts useChat may keep on an answer that carry no text for the model.
+// They are dropped, not rejected, so the next message still goes through.
+const IGNORED_ASSISTANT_PARTS = new Set([
+  "step-start",
+  "reasoning",
+  "source-url",
+  "source-document",
+]);
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -39,8 +49,12 @@ export function validateChatBody(body: unknown): ValidationResult {
       if (!isObject(part)) return INVALID;
       if (part.type === "text" && typeof part.text === "string") {
         text += part.text;
-      } else if (part.type === "step-start" && role === "assistant") {
-        // useChat adds this marker to streamed answers; it carries no content.
+      } else if (
+        role === "assistant" &&
+        typeof part.type === "string" &&
+        IGNORED_ASSISTANT_PARTS.has(part.type)
+      ) {
+        // No text for the model: skip it.
       } else {
         return INVALID;
       }
@@ -57,10 +71,24 @@ export function validateChatBody(body: unknown): ValidationResult {
       return INVALID;
     }
 
+    // An answer that failed or was stopped before any text arrived is left
+    // empty by useChat. Providers reject empty messages, so drop it.
+    if (role === "assistant" && text.trim() === "") continue;
+
     messages.push({ id, role, parts: [{ type: "text", text }] });
   }
 
   if (messages[messages.length - 1].role !== "user") return INVALID;
 
   return { ok: true, messages };
+}
+
+/**
+ * The last messages to send to the model. The history must start with a
+ * user message, so a leading assistant message left by the cut is dropped.
+ */
+export function recentMessages(messages: UIMessage[]): UIMessage[] {
+  const recent = messages.slice(-MESSAGES_SENT_TO_MODEL);
+  while (recent.length > 0 && recent[0].role !== "user") recent.shift();
+  return recent;
 }

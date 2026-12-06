@@ -36,6 +36,8 @@ Every error response from `app/api/` is JSON with the same shape and the right s
 
 - Parse the body inside `try`; a `request.json()` failure is a `400`, not a crash.
 - Validate before calling the model, and return early with the matching status.
+- Validation must accept every history our own chat UI can produce, including after a failure: an answer stopped or failed before any text (empty, or only `step-start`), answers with `reasoning` or source parts, and the longest answer `maxOutputTokens` allows. Otherwise one failure turns into a `400` on every later message.
+- The history sent to the model starts with a `user` message and has no empty messages: drop empty `assistant` messages, and after keeping only the last N, drop a leading `assistant` message. Providers reject these, and the error only shows up mid-stream as the "resting" message.
 - Never check the AI Gateway's auth variables by hand (`VERCEL_OIDC_TOKEN`, `AI_GATEWAY_API_KEY`). Locally the token comes from `vc env pull`, but on Vercel it is provided per request and is not in `process.env`, so such a check would answer `503` to every visitor in production. The SDK authenticates on its own; an auth failure arrives in the stream and is handled by `onError` like any other model error.
 - Only variables we add ourselves (none yet) are checked before calling the model; a missing one is a `503` JSON response.
 - `streamText` returns at once and does not throw when the gateway or model fails: those errors (credit used up, auth, network, model errors) arrive later, inside the stream, after the `200` status was already sent. A `try/catch` around `streamText` does not catch them, so do not promise a `503` for them.
@@ -68,7 +70,8 @@ For each route, tests cover at least, each with one exact status:
 
 - invalid JSON -> `400`
 - body over the size limit -> `400`
-- validation failure (missing `messages`, a `system` role, a non-text part, an over-long `assistant` message) -> `400` with the generic message
+- validation failure (missing `messages`, a `system` role, a non-text part on a `user` message, an over-long `assistant` message) -> `400` with the generic message
+- histories the UI can produce are accepted (`200`): an empty failed answer, `reasoning` / source parts, an answer near the output limit; and what reaches the mocked model starts with `user` and has no empty message
 - the visitor's message too long -> `400` with the "too long" message
 - missing variable we added ourselves -> `503` (only once such a variable exists; never test for the Gateway's auth variables)
 - rate limit -> `429` with `Retry-After`
