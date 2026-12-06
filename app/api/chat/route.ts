@@ -1,3 +1,4 @@
+import { ipAddress } from "@vercel/functions";
 import {
   convertToModelMessages,
   createUIMessageStreamResponse,
@@ -5,15 +6,12 @@ import {
   toUIMessageStream,
 } from "ai";
 import { CHAT_ERRORS, type ChatErrorMessage } from "@/lib/chat-errors";
-import {
-  MAX_BODY_BYTES,
-  MAX_OUTPUT_TOKENS,
-  MESSAGES_SENT_TO_MODEL,
-} from "@/lib/chat/limits";
+import { MAX_BODY_BYTES, MAX_OUTPUT_TOKENS } from "@/lib/chat/limits";
 import { CHAT_MODEL } from "@/lib/chat/model";
 import { checkRateLimit } from "@/lib/chat/rate-limit";
+import { readBodyWithLimit } from "@/lib/chat/read-body";
 import { SYSTEM_PROMPT } from "@/lib/chat/system-prompt";
-import { validateChatBody } from "@/lib/chat/validate";
+import { recentMessages, validateChatBody } from "@/lib/chat/validate";
 
 function errorResponse(
   status: number,
@@ -35,9 +33,12 @@ function describeError(error: unknown) {
   return { name: typeof error };
 }
 
+/**
+ * The visitor's IP as set by Vercel (`x-real-ip`), which a client cannot fake.
+ * Outside Vercel (local dev) there is none, so all requests share one key.
+ */
 function visitorKey(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  return forwarded?.split(",")[0]?.trim() || "unknown";
+  return ipAddress(request) ?? "local";
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -56,15 +57,10 @@ export async function POST(request: Request): Promise<Response> {
       });
     }
 
-    const declaredLength = Number(request.headers.get("content-length"));
-    if (declaredLength > MAX_BODY_BYTES) {
-      return errorResponse(400, CHAT_ERRORS.invalid);
-    }
-
     let body: unknown;
     try {
-      const text = await request.text();
-      if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
+      const text = await readBodyWithLimit(request, MAX_BODY_BYTES);
+      if (text === null) {
         return errorResponse(400, CHAT_ERRORS.invalid);
       }
       body = JSON.parse(text);
@@ -78,7 +74,7 @@ export async function POST(request: Request): Promise<Response> {
       return errorResponse(400, CHAT_ERRORS[result.reason]);
     }
 
-    const recent = result.messages.slice(-MESSAGES_SENT_TO_MODEL);
+    const recent = recentMessages(result.messages);
 
     const stream = streamText({
       model: CHAT_MODEL,
@@ -94,6 +90,10 @@ export async function POST(request: Request): Promise<Response> {
       stream: toUIMessageStream({
         stream: stream.stream,
         onError: () => CHAT_ERRORS.resting,
+        // The chat shows text only; these parts would also fail validation
+        // when useChat sends the history back.
+        sendReasoning: false,
+        sendSources: false,
       }),
     });
   } catch (error) {

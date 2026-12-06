@@ -89,7 +89,8 @@ function post(body: unknown, init: { raw?: string } = {}) {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        "x-forwarded-for": "1.2.3.4",
+        "x-real-ip": "1.2.3.4",
+        "x-forwarded-for": "6.6.6.6",
       },
       body: init.raw ?? JSON.stringify(body),
     }),
@@ -148,9 +149,94 @@ describe("POST /api/chat", () => {
 
     const prompt = model.doStreamCalls[0].prompt;
     expect(prompt[0].role).toBe("system");
-    expect(prompt.slice(1)).toHaveLength(MESSAGES_SENT_TO_MODEL);
+    // The cut lands on an assistant message, which is dropped so the
+    // history starts with the visitor.
+    expect(prompt[1].role).toBe("user");
+    expect(prompt.slice(1)).toHaveLength(MESSAGES_SENT_TO_MODEL - 1);
     expect(JSON.stringify(prompt)).toContain("last question");
     expect(JSON.stringify(prompt)).not.toContain("question 0");
+  });
+
+  it("drops an answer that failed before any text arrived", async () => {
+    const model = answeringModel("ok");
+    mocks.model.current = model;
+    const res = await post({
+      messages: [
+        userMessage("Hi"),
+        { id: "a1", role: "assistant", parts: [{ type: "step-start" }] },
+        userMessage("Hello?", "u2"),
+      ],
+    });
+    expect(res.status).toBe(200);
+    await res.text();
+
+    const roles = model.doStreamCalls[0].prompt.map((m) => m.role);
+    expect(roles).not.toContain("assistant");
+  });
+
+  it("accepts reasoning and source parts on answers and does not send them", async () => {
+    const model = answeringModel("ok");
+    mocks.model.current = model;
+    const res = await post({
+      messages: [
+        userMessage("Hi"),
+        {
+          id: "a1",
+          role: "assistant",
+          parts: [
+            { type: "step-start" },
+            { type: "reasoning", text: "SECRET-THOUGHT" },
+            { type: "source-url", sourceId: "s", url: "https://x.test" },
+            { type: "text", text: "Hello!" },
+          ],
+        },
+        userMessage("Skills?", "u2"),
+      ],
+    });
+    expect(res.status).toBe(200);
+    await res.text();
+
+    const prompt = JSON.stringify(model.doStreamCalls[0].prompt);
+    expect(prompt).toContain("Hello!");
+    expect(prompt).not.toContain("SECRET-THOUGHT");
+  });
+
+  it("accepts an answer as long as the model can write", async () => {
+    const res = await post({
+      messages: [
+        userMessage("Tell me everything"),
+        assistantMessage("a".repeat(2_500)),
+        userMessage("More?", "u2"),
+      ],
+    });
+    expect(res.status).toBe(200);
+  });
+
+  it("rate-limits by the IP Vercel sets, not the one the client sends", async () => {
+    await post({ messages: [userMessage("hi")] });
+    expect(mocks.checkRateLimit).toHaveBeenCalledWith("1.2.3.4");
+  });
+
+  it("answers 400 for a streamed body over the size limit without content-length", async () => {
+    const chunk = new TextEncoder().encode("a".repeat(10_000));
+    let pulled = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled++;
+        if (pulled > 1_000) controller.close();
+        else controller.enqueue(chunk);
+      },
+    });
+    const res = await POST(
+      new Request("http://localhost/api/chat", {
+        method: "POST",
+        body,
+        duplex: "half",
+      } as RequestInit),
+    );
+    await expectError(res, 400, CHAT_ERRORS.invalid);
+    // Reading stopped soon after the limit instead of taking the whole body.
+    expect(pulled).toBeLessThan(MAX_BODY_BYTES / chunk.byteLength + 5);
   });
 
   it("answers 400 for invalid JSON", async () => {
