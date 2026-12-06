@@ -91,8 +91,24 @@ describe("Chat", () => {
 
   test("shows a known server error with a Try again button that resends", async () => {
     fetchMock
-      .mockResolvedValueOnce(jsonError(429, CHAT_ERRORS.rateLimited))
+      .mockResolvedValueOnce(jsonError(503, CHAT_ERRORS.resting))
       .mockResolvedValueOnce(answer("Back again."));
+    render(<Chat />);
+
+    ask("Hi");
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      CHAT_ERRORS.resting,
+    );
+    expect(screen.getByText("Hi")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Back again.")).toBeDefined();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test("a rate limit asks the visitor to wait, with no Try again", async () => {
+    fetchMock.mockResolvedValue(jsonError(429, CHAT_ERRORS.rateLimited));
     render(<Chat />);
 
     ask("Hi");
@@ -100,11 +116,7 @@ describe("Chat", () => {
     expect((await screen.findByRole("alert")).textContent).toContain(
       CHAT_ERRORS.rateLimited,
     );
-    expect(screen.getByText("Hi")).toBeDefined();
-
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("Back again.")).toBeDefined();
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
   test("shows the resting message when the stream fails", async () => {
@@ -139,9 +151,13 @@ describe("Chat", () => {
   });
 
   test("a too-long message goes back into the input for editing", async () => {
-    fetchMock.mockResolvedValue(jsonError(400, CHAT_ERRORS.tooLong));
+    fetchMock
+      .mockResolvedValueOnce(answer("Hello!"))
+      .mockResolvedValueOnce(jsonError(400, CHAT_ERRORS.tooLong));
     render(<Chat />);
 
+    ask("Hi");
+    expect(await screen.findByText("Hello!")).toBeDefined();
     ask("A long question");
 
     expect((await screen.findByRole("alert")).textContent).toContain(
@@ -157,6 +173,38 @@ describe("Chat", () => {
     expect(
       screen.queryByText("A long question", { selector: "div" }),
     ).toBeNull();
+    // The error is cleared, so the earlier conversation cannot be edited away.
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText("Hi")).toBeDefined();
+    expect(screen.getByText("Hello!")).toBeDefined();
+  });
+
+  test("does not take focus or scroll the page on load", () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    render(<Chat />);
+
+    expect(document.activeElement).not.toBe(
+      screen.getByLabelText("Your question"),
+    );
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  test("gives focus back to the input after an answer, without scrolling the page", async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    fetchMock.mockResolvedValue(answer("Hello!"));
+    render(<Chat />);
+
+    ask("Hi");
+
+    expect(await screen.findByText("Hello!")).toBeDefined();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByLabelText("Your question"),
+      ),
+    );
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
   test("shows a typing indicator and a Stop button while waiting", async () => {
@@ -171,6 +219,11 @@ describe("Chat", () => {
     ask("Hi");
 
     expect(await screen.findByText("The bot is typing")).toBeDefined();
+    expect(
+      screen
+        .getByRole("log", { name: "Chat messages" })
+        .getAttribute("aria-busy"),
+    ).toBe("true");
     expect(screen.getByRole("button", { name: "Stop" })).toBeDefined();
     expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
 

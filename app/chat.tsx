@@ -43,6 +43,7 @@ export default function Chat() {
     stop,
     status,
     error,
+    clearError,
   } = useChat({
     transport,
     onError: (err) => {
@@ -52,11 +53,14 @@ export default function Chat() {
     },
   });
   const inputRef = useRef<HTMLInputElement>(null);
-  const endRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
 
   const busy = status === "submitted" || status === "streaming";
   const errorMessage = status === "error" ? visitorErrorMessage(error) : null;
   const tooLong = errorMessage === CHAT_ERRORS.tooLong;
+  // Retrying at once would only hit the limit again: the visitor waits instead.
+  const canRetry =
+    errorMessage !== null && errorMessage !== CHAT_ERRORS.rateLimited;
 
   const last = messages[messages.length - 1];
   const waitingForText =
@@ -65,18 +69,25 @@ export default function Chat() {
       last?.role === "assistant" &&
       messageText(last) === "");
 
+  // Keep the newest message in view by scrolling the message list only,
+  // never the page, so the visitor can read other sections while it streams.
   useEffect(() => {
-    endRef.current?.scrollIntoView?.({ block: "nearest" });
+    const log = logRef.current;
+    if (log && messages.length > 0) log.scrollTop = log.scrollHeight;
   }, [messages, status]);
 
-  useEffect(() => {
-    if (status === "ready") inputRef.current?.focus({ preventScroll: true });
-  }, [status]);
+  // Give focus back to the input when a request ends, so the visitor can
+  // type the next question. Not on page load, where focus belongs at the top.
+  // A failed request is shown by useChat through `status` and `error`.
+  function focusInputWhenDone(request: Promise<void>) {
+    const focusInput = () => inputRef.current?.focus({ preventScroll: true });
+    void request.then(focusInput, focusInput);
+  }
 
   function send(text: string) {
     const trimmed = text.trim();
     if (!trimmed || busy) return;
-    void sendMessage({ text: trimmed });
+    focusInputWhenDone(sendMessage({ text: trimmed }));
     setInput("");
   }
 
@@ -91,6 +102,7 @@ export default function Chat() {
     const rejected = messages.findLast((m) => m.role === "user");
     if (!rejected) return;
     setMessages(messages.filter((m) => m.id !== rejected.id));
+    clearError();
     setInput(messageText(rejected));
     inputRef.current?.focus();
   }
@@ -98,9 +110,11 @@ export default function Chat() {
   return (
     <div className="flex flex-col rounded-2xl border border-zinc-200 dark:border-zinc-800">
       <div
+        ref={logRef}
         role="log"
         aria-label="Chat messages"
         aria-live="polite"
+        aria-busy={busy}
         className="flex h-96 flex-col gap-3 overflow-y-auto p-4"
       >
         {messages.length === 0 && (
@@ -169,17 +183,18 @@ export default function Chat() {
                 Edit message
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={() => void regenerate()}
-                className="font-medium underline"
-              >
-                Try again
-              </button>
+              canRetry && (
+                <button
+                  type="button"
+                  onClick={() => focusInputWhenDone(regenerate())}
+                  className="font-medium underline"
+                >
+                  Try again
+                </button>
+              )
             )}
           </div>
         )}
-        <div ref={endRef} />
       </div>
 
       <form
