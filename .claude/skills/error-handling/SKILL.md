@@ -43,7 +43,7 @@ Every error response from `app/api/` is JSON with the same shape and the right s
 - `streamText` returns at once and does not throw when the gateway or model fails: those errors (credit used up, auth, network, model errors) arrive later, inside the stream, after the `200` status was already sent. A `try/catch` around `streamText` does not catch them, so do not promise a `503` for them.
 - Handle stream errors with `onError`: pass `onError` to `streamText` to log them, and pass `onError` to `toUIMessageStreamResponse` that returns a visitor message from the constants module (the "resting" message), never the original error.
 - Keep a `try/catch` around the whole handler for anything that does throw synchronously; it answers `500` with the generic message.
-- Log with `console.error` and a short tag, e.g. `console.error("[chat] model call failed", { status, name })`. Log the error type and status, never secrets, tokens or full conversation text.
+- Log with `console.error` and a short tag, e.g. `console.error("[chat] model call failed", { status, name })`. Log the error type and status, never secrets, tokens or full conversation text. A failed model call also logs the gateway's message, shortened and with key-like strings hidden, so the reason (e.g. a model outside the free credit) is visible; other errors do not, since their message can quote what the visitor sent.
 - Never swallow an error silently: an empty `catch {}` is not allowed. Every `catch` either handles the error (logs it and returns a response) or logs and rethrows.
 
 ## 3. Client: always show a state
