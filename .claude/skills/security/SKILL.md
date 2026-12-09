@@ -47,7 +47,7 @@ Then, on every request:
 
 - Send only the last N messages to the model (keep N in one constant, e.g. 10). Older messages are dropped, not rejected, so a long chat keeps working.
 - Set `maxOutputTokens` so one answer cannot run long.
-- Keep the model name in one constant and use a small, cheap model (Haiku).
+- Keep the model name in one constant and use a small, cheap model from the AI Gateway free-credit list (https://vercel.com/ai-gateway/models?freeTier=true). The account has no paid credit, so a model outside that list fails with a 403 on every request.
 - Apply a per-visitor rate limit and answer `429` when it is hit. An in-memory counter on Vercel resets between server instances, so it is best-effort only.
 - Identify the visitor by the IP Vercel sets (`ipAddress(request)` from `@vercel/functions`, which reads `x-real-ip`), never by the first `X-Forwarded-For` value, which a client can fake.
 - An in-memory store has a hard cap on entries: evict expired entries, then the oldest, so it cannot grow without bound.
