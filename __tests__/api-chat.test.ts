@@ -340,6 +340,24 @@ describe("POST /api/chat", () => {
     expect(text).not.toContain(SECRET_ERROR_TEXT);
   });
 
+  it("asks the model not to think, so answers are not cut short", async () => {
+    const model = answeringModel("ok");
+    mocks.model.current = model;
+    const res = await post({ messages: [userMessage("hi")] });
+    await res.text();
+    expect(model.doStreamCalls[0].reasoning).toBe("none");
+  });
+
+  it("logs why the model call failed, with key-like text hidden", async () => {
+    mocks.model.current = failingStreamModel();
+    const res = await post({ messages: [userMessage("hi")] });
+    await res.text();
+    const logged = JSON.stringify(vi.mocked(console.error).mock.calls);
+    expect(logged).toContain("model call failed");
+    expect(logged).toContain("provider says: invalid key");
+    expect(logged).not.toContain("sk-secret-123");
+  });
+
   it("answers 500 with the generic message for an unexpected error", async () => {
     mocks.checkRateLimit.mockReturnValue(undefined);
     await expectError(

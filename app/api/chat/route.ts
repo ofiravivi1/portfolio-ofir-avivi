@@ -21,7 +21,10 @@ function errorResponse(
   return Response.json({ error }, { status, headers });
 }
 
-/** Error type and status only: never the message, which may hold provider details. */
+/**
+ * Error type and status only. Most errors are logged this way, because their
+ * message can hold what the visitor sent (a JSON parse error quotes the body).
+ */
 function describeError(error: unknown) {
   if (error instanceof Error) {
     const status = (error as { statusCode?: unknown }).statusCode;
@@ -31,6 +34,25 @@ function describeError(error: unknown) {
     };
   }
   return { name: typeof error };
+}
+
+const MAX_LOGGED_MESSAGE_CHARS = 200;
+
+/** Anything that looks like a key or token, so it never reaches the logs. */
+const SECRET_LIKE = /\b(?:sk|key|token)[-_][\w-]+|[\w-]{32,}/gi;
+
+/**
+ * A failed model call, with the gateway's reason (e.g. a model outside the
+ * free credit). The message is shortened, and key-like strings are hidden.
+ */
+function describeModelError(error: unknown) {
+  if (!(error instanceof Error)) return describeError(error);
+  return {
+    ...describeError(error),
+    message: error.message
+      .slice(0, MAX_LOGGED_MESSAGE_CHARS)
+      .replace(SECRET_LIKE, "[hidden]"),
+  };
 }
 
 /**
@@ -81,8 +103,10 @@ export async function POST(request: Request): Promise<Response> {
       instructions: SYSTEM_PROMPT,
       messages: await convertToModelMessages(recent),
       maxOutputTokens: MAX_OUTPUT_TOKENS,
+      // Thinking would count against maxOutputTokens and cut answers short.
+      reasoning: "none",
       onError: ({ error }) => {
-        console.error("[chat] model call failed", describeError(error));
+        console.error("[chat] model call failed", describeModelError(error));
       },
     });
 
