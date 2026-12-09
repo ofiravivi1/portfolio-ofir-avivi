@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import Chat from "../app/chat";
@@ -77,17 +78,13 @@ describe("Chat", () => {
     expect(body.messages).toHaveLength(1);
   });
 
-  test("a suggestion sends that question", async () => {
-    fetchMock.mockResolvedValue(answer("Python, C and more."));
+  test("an empty chat invites a question", () => {
     render(<Chat />);
 
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "Which programming languages does Ofir know?",
-      }),
-    );
-
-    expect(await screen.findByText("Python, C and more.")).toBeDefined();
+    expect(screen.getByText("Ask me anything about Ofir")).toBeDefined();
+    expect(
+      within(screen.getByRole("log")).queryAllByRole("button"),
+    ).toHaveLength(0);
   });
 
   test("shows a known server error with a Try again button that resends", async () => {

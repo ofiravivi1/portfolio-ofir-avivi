@@ -12,8 +12,6 @@ import {
   FaSitemap,
 } from "react-icons/fa";
 import { SiC, SiCplusplus } from "react-icons/si";
-import Chat from "./chat";
-import ChatErrorBoundary from "./chat-error-boundary";
 import ChatLauncher from "./chat-launcher";
 import { ChatProvider } from "./chat-provider";
 
@@ -87,22 +85,8 @@ export default function Home() {
             ))}
           </ul>
         </section>
-
-        <section id="chat" className="mx-auto w-full max-w-2xl px-6 pb-24">
-          <h2 className="text-3xl font-semibold tracking-tight text-black dark:text-zinc-50">
-            Ask About Me
-          </h2>
-          <p className="mt-6 mb-6 text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Questions about my studies, skills or projects? Ask the AI
-            assistant. It answers from information I wrote, and it can make
-            mistakes.
-          </p>
-          <ChatErrorBoundary>
-            <Chat />
-          </ChatErrorBoundary>
-        </section>
       </main>
-      <ChatLauncher sectionId="chat" />
+      <ChatLauncher />
     </ChatProvider>
   );
 }
