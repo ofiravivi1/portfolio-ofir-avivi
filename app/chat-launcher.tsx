@@ -14,6 +14,7 @@ export default function ChatLauncher() {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const panelId = useId();
+  const noticeId = useId();
 
   function close() {
     setOpen(false);
@@ -32,16 +33,26 @@ export default function ChatLauncher() {
           id={panelId}
           role="dialog"
           aria-labelledby={titleId}
+          aria-describedby={noticeId}
           onKeyDown={closeOnEscape}
           className="fixed right-4 bottom-24 z-20 flex max-h-[calc(100dvh-7rem)] w-[min(24rem,calc(100vw-2rem))] flex-col rounded-2xl bg-white shadow-2xl ring-1 ring-zinc-200 dark:bg-zinc-950 dark:ring-zinc-800"
         >
-          <div className="flex shrink-0 items-center justify-between px-4 pt-3 pb-2">
-            <h2
-              id={titleId}
-              className="font-semibold text-black dark:text-zinc-50"
-            >
-              Chat
-            </h2>
+          <div className="flex shrink-0 items-start justify-between gap-3 px-4 pt-3 pb-2">
+            <div>
+              <h2
+                id={titleId}
+                className="font-semibold text-black dark:text-zinc-50"
+              >
+                Ask about Ofir
+              </h2>
+              <p
+                id={noticeId}
+                className="text-xs text-zinc-600 dark:text-zinc-400"
+              >
+                An AI assistant that answers from Ofir&apos;s CV. It can make
+                mistakes.
+              </p>
+            </div>
             <button
               type="button"
               onClick={close}

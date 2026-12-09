@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import Chat from "../app/chat";
@@ -81,7 +82,9 @@ describe("Chat", () => {
     render(<Chat />);
 
     expect(screen.getByText("Ask me anything about Ofir")).toBeDefined();
-    expect(screen.queryAllByRole("button", { name: /Ofir/ })).toHaveLength(0);
+    expect(
+      within(screen.getByRole("log")).queryAllByRole("button"),
+    ).toHaveLength(0);
   });
 
   test("shows a known server error with a Try again button that resends", async () => {

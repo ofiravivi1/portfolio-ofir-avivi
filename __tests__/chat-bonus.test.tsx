@@ -104,7 +104,7 @@ describe("ChatLauncher", () => {
 
   function openChat() {
     fireEvent.click(screen.getByRole("button", { name: "Open chat" }));
-    return screen.getByRole("dialog", { name: "Chat" });
+    return screen.getByRole("dialog", { name: "Ask about Ofir" });
   }
 
   test("the button opens the chat with the cursor in the input", () => {
@@ -116,6 +116,11 @@ describe("ChatLauncher", () => {
     expect(
       within(dialog).getByText("Ask me anything about Ofir"),
     ).toBeDefined();
+    expect(dialog.getAttribute("aria-describedby")).toBeTruthy();
+    expect(
+      document.getElementById(dialog.getAttribute("aria-describedby")!)
+        ?.textContent,
+    ).toContain("An AI assistant");
     expect(document.activeElement).toBe(
       within(dialog).getByLabelText("Your question"),
     );
@@ -164,5 +169,8 @@ describe("ChatLauncher", () => {
     fireEvent.keyDown(roundButton!, { key: "Escape" });
 
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Open chat" }),
+    );
   });
 });
