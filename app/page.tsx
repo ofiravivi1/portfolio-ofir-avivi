@@ -147,15 +147,15 @@ export default function Home() {
         >
           <div className="min-w-0 flex-[999_1_520px]">
             <p className="rise text-sm tracking-[0.2em] text-accent uppercase">
-              <span>Computer Science Student</span> · <span>HIT</span>
+              <span>Computer Science Student</span> · <span>Ness Ziona</span>
             </p>
             <h1 className="mt-6 -ms-[0.1em] font-serif text-5xl leading-[1.05] font-medium tracking-tight sm:text-[80px]">
-              <span className="write inline-block px-[0.1em] py-[0.06em]">
+              <em className="write inline-block py-[0.06em] ps-[0.1em] pe-[0.14em] text-accent">
                 Ofir
-              </span>{" "}
-              <em className="write inline-block py-[0.06em] ps-[0.04em] pe-[0.14em] text-accent [animation-delay:1.1s]">
+              </em>{" "}
+              <span className="write inline-block px-[0.1em] py-[0.06em] [animation-delay:1.1s]">
                 Avivi
-              </em>
+              </span>
             </h1>
             <p className="rise mt-7 max-w-[500px] text-lg leading-[1.7] font-light text-body [animation-delay:1.7s] sm:text-[19px]">
               I turn ideas into websites and apps that feel smooth, intuitive
