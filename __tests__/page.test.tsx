@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import Page from "../app/page";
 
 afterEach(() => {
@@ -22,13 +22,40 @@ test("the home page has an About Me section", () => {
 test("the home page lists my skills", () => {
   render(<Page />);
   const skills = screen.getByRole("heading", { level: 2, name: "Skills" });
-  expect(skills).toBeDefined();
-  expect(screen.getByText("Python")).toBeDefined();
-  expect(screen.getByText("C++")).toBeDefined();
+  const section = within(skills.closest("section")!);
+  expect(section.getByText("Python")).toBeDefined();
+  expect(section.getByText("C++")).toBeDefined();
 });
 
 test("the home page has a chat button and no chat section", () => {
   render(<Page />);
   expect(screen.getByRole("button", { name: "Open chat" })).toBeDefined();
   expect(screen.queryByLabelText("Your question")).toBeNull();
+});
+
+test("the home page lists my projects with links to GitHub", () => {
+  render(<Page />);
+  const projects = screen.getByRole("heading", { level: 2, name: "Projects" });
+  expect(projects.closest("section")?.id).toBe("projects");
+  const chat = screen.getByRole("heading", { level: 3, name: "TCP Chat App" });
+  expect(chat).toBeDefined();
+  expect(
+    screen
+      .getByRole("link", { name: "TCP Chat App on GitHub" })
+      .getAttribute("href"),
+  ).toBe("https://github.com/ofiravivi1/client-server-project-");
+});
+
+test("the home page has contact links", () => {
+  render(<Page />);
+  const contact = screen.getByRole("heading", { level: 2, name: "Contact" });
+  expect(contact.closest("section")?.id).toBe("contact");
+  expect(
+    screen
+      .getByRole("link", { name: /ofiravivi1@gmail\.com/ })
+      .getAttribute("href"),
+  ).toBe("mailto:ofiravivi1@gmail.com");
+  expect(
+    screen.getByRole("link", { name: /LinkedIn/ }).getAttribute("href"),
+  ).toBe("https://www.linkedin.com/in/ofir-avivi-843171280/");
 });
