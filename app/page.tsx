@@ -150,10 +150,13 @@ export default function Home() {
               <span>Computer Science Student</span> · <span>Ness Ziona</span>
             </p>
             <h1 className="mt-6 -ms-[0.1em] font-serif text-5xl leading-[1.05] font-medium tracking-tight sm:text-[80px]">
-              <em className="write inline-block py-[0.06em] ps-[0.1em] pe-[0.14em] text-accent">
+              {/* The padding keeps the writing animation from clipping the
+                  letters; the negative margins take it back out of the gap,
+                  so the two words are one space apart. */}
+              <em className="write -me-[0.14em] inline-block py-[0.06em] ps-[0.1em] pe-[0.14em]">
                 Ofir
               </em>{" "}
-              <span className="write inline-block px-[0.1em] py-[0.06em] [animation-delay:1.1s]">
+              <span className="write -ms-[0.1em] inline-block px-[0.1em] py-[0.06em] text-accent [animation-delay:1.1s]">
                 Avivi
               </span>
             </h1>
