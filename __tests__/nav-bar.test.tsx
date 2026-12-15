@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import NavBar from "../app/nav-bar";
 
 afterEach(() => {
@@ -23,4 +23,15 @@ test("the navigation bar links to each section", () => {
   expect(
     screen.getByRole("link", { name: "Contact" }).getAttribute("href"),
   ).toBe("#contact");
+});
+
+test("the link of the section I clicked is marked as current", () => {
+  render(<NavBar />);
+  const projects = screen.getByRole("link", { name: "Projects" });
+  expect(projects.getAttribute("aria-current")).toBeNull();
+  fireEvent.click(projects);
+  expect(projects.getAttribute("aria-current")).toBe("location");
+  expect(
+    screen.getByRole("link", { name: "Home" }).getAttribute("aria-current"),
+  ).toBeNull();
 });
