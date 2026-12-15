@@ -8,9 +8,9 @@ afterEach(() => {
 
 test("the navigation bar links to each section", () => {
   render(<NavBar />);
-  expect(screen.getByRole("link", { name: "Home" }).getAttribute("href")).toBe(
-    "#home",
-  );
+  expect(
+    screen.getByRole("link", { name: "Ofir A." }).getAttribute("href"),
+  ).toBe("#home");
   expect(screen.getByRole("link", { name: "About" }).getAttribute("href")).toBe(
     "#about",
   );
@@ -32,6 +32,6 @@ test("the link of the section I clicked is marked as current", () => {
   fireEvent.click(projects);
   expect(projects.getAttribute("aria-current")).toBe("location");
   expect(
-    screen.getByRole("link", { name: "Home" }).getAttribute("aria-current"),
+    screen.getByRole("link", { name: "Ofir A." }).getAttribute("aria-current"),
   ).toBeNull();
 });

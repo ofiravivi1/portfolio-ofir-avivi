@@ -47,9 +47,7 @@ const components: Components = {
   ul: ({ children }) => <ul className="mt-2 list-disc pl-5">{children}</ul>,
   ol: ({ children }) => <ol className="mt-2 list-decimal pl-5">{children}</ol>,
   code: ({ children }) => (
-    <code className="rounded bg-zinc-200 px-1 text-sm dark:bg-zinc-800">
-      {children}
-    </code>
+    <code className="rounded bg-pill px-1 text-sm">{children}</code>
   ),
 };
 

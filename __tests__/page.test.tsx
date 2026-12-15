@@ -10,18 +10,22 @@ test("the home page shows my name and role", () => {
   render(<Page />);
   const title = screen.getByRole("heading", { level: 1 });
   expect(title.textContent).toBe("Ofir Avivi");
+  expect(screen.getByRole("img", { name: "Ofir Avivi" })).toBeDefined();
   expect(screen.getByText("Computer Science Student")).toBeDefined();
 });
 
 test("the home page has an About Me section", () => {
   render(<Page />);
-  const about = screen.getByRole("heading", { level: 2, name: "About Me" });
+  const about = screen.getByRole("heading", { level: 2, name: "About me" });
   expect(about).toBeDefined();
 });
 
 test("the home page lists my skills", () => {
   render(<Page />);
-  const skills = screen.getByRole("heading", { level: 2, name: "Skills" });
+  const skills = screen.getByRole("heading", {
+    level: 2,
+    name: "Skills & tools",
+  });
   const section = within(skills.closest("section")!);
   expect(section.getByText("Python")).toBeDefined();
   expect(section.getByText("C++")).toBeDefined();
@@ -48,7 +52,7 @@ test("the home page lists my projects with links to GitHub", () => {
 
 test("the home page has contact links", () => {
   render(<Page />);
-  const contact = screen.getByRole("heading", { level: 2, name: "Contact" });
+  const contact = screen.getByRole("heading", { level: 2, name: "Contact me" });
   expect(contact.closest("section")?.id).toBe("contact");
   expect(
     screen

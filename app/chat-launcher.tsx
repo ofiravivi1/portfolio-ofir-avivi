@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type KeyboardEvent } from "react";
-import { FaCommentDots, FaTimes } from "react-icons/fa";
+import { LuMessageCircle, LuX } from "react-icons/lu";
 import Chat from "./chat";
 import ChatErrorBoundary from "./chat-error-boundary";
 
@@ -35,20 +35,14 @@ export default function ChatLauncher() {
           aria-labelledby={titleId}
           aria-describedby={noticeId}
           onKeyDown={closeOnEscape}
-          className="fixed right-4 bottom-24 z-20 flex max-h-[calc(100dvh-7rem)] w-[min(24rem,calc(100vw-2rem))] flex-col rounded-2xl bg-white shadow-2xl ring-1 ring-zinc-200 dark:bg-zinc-950 dark:ring-zinc-800"
+          className="fixed right-4 bottom-24 z-50 flex max-h-[calc(100dvh-7rem)] w-[min(24rem,calc(100vw-2rem))] flex-col rounded-2xl border border-line bg-card shadow-xl sm:right-6"
         >
-          <div className="flex shrink-0 items-start justify-between gap-3 px-4 pt-3 pb-2">
+          <div className="flex shrink-0 items-start justify-between gap-3 px-4 pt-4 pb-2">
             <div>
-              <h2
-                id={titleId}
-                className="font-semibold text-black dark:text-zinc-50"
-              >
+              <h2 id={titleId} className="font-serif text-2xl font-semibold">
                 Ask about Ofir
               </h2>
-              <p
-                id={noticeId}
-                className="text-xs text-zinc-600 dark:text-zinc-400"
-              >
+              <p id={noticeId} className="mt-1 text-xs text-muted">
                 An AI assistant that answers from Ofir&apos;s CV. It can make
                 mistakes.
               </p>
@@ -57,9 +51,9 @@ export default function ChatLauncher() {
               type="button"
               onClick={close}
               aria-label="Close chat"
-              className="rounded-full p-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-900"
+              className="rounded-md p-1 text-muted transition-colors hover:bg-band hover:text-ink"
             >
-              <FaTimes aria-hidden="true" />
+              <LuX aria-hidden="true" className="size-5" />
             </button>
           </div>
           <ChatErrorBoundary>
@@ -80,13 +74,16 @@ export default function ChatLauncher() {
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         aria-label={open ? "Close chat" : "Open chat"}
-        className="fixed right-4 bottom-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-zinc-900 text-white shadow-lg transition-transform hover:scale-105 dark:bg-zinc-100 dark:text-zinc-900"
+        className="fixed right-4 bottom-4 z-50 flex h-14 items-center justify-center gap-2 rounded-full border border-line bg-card px-5 text-ink shadow-[0_10px_30px_var(--card-shadow)] transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:right-6 sm:bottom-6"
       >
         {open ? (
-          <FaTimes size={20} aria-hidden="true" />
+          <LuX aria-hidden="true" className="size-5 text-accent" />
         ) : (
-          <FaCommentDots size={22} aria-hidden="true" />
+          <LuMessageCircle aria-hidden="true" className="size-5 text-accent" />
         )}
+        <span aria-hidden="true" className="text-[15px]">
+          {open ? "Close" : "Ask About Me"}
+        </span>
       </button>
     </>
   );

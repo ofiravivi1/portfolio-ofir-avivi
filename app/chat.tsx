@@ -96,9 +96,7 @@ export default function Chat({
   }
 
   return (
-    <div
-      className={`flex flex-col rounded-2xl border border-zinc-200 dark:border-zinc-800 ${className}`}
-    >
+    <div className={`flex flex-col ${className}`}>
       <div
         ref={logRef}
         role="log"
@@ -109,10 +107,10 @@ export default function Chat({
       >
         {messages.length === 0 && (
           <div className="m-auto flex flex-col items-center gap-2 px-4 text-center">
-            <p className="font-semibold text-black dark:text-zinc-50">
+            <p className="font-serif text-xl font-semibold">
               Ask me anything about Ofir
             </p>
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            <p className="text-sm text-muted">
               I can answer questions about Ofir&apos;s studies, skills, projects
               and experience.
             </p>
@@ -128,8 +126,8 @@ export default function Chat({
               key={message.id}
               className={`max-w-[85%] rounded-2xl px-4 py-2 leading-7 ${
                 fromVisitor
-                  ? "self-end bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
-                  : "self-start bg-zinc-100 text-zinc-900 dark:bg-zinc-900 dark:text-zinc-100"
+                  ? "self-end bg-ink text-page"
+                  : "self-start bg-band text-ink"
               }`}
             >
               <span className="sr-only">{fromVisitor ? "You: " : "Bot: "}</span>
@@ -145,7 +143,7 @@ export default function Chat({
         {waitingForText && (
           <div
             role="status"
-            className="self-start rounded-2xl bg-zinc-100 px-4 py-2 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400"
+            className="self-start rounded-2xl bg-band px-4 py-2 text-muted"
           >
             <span aria-hidden="true" className="animate-pulse">
               ● ● ●
@@ -183,10 +181,7 @@ export default function Chat({
         )}
       </div>
 
-      <form
-        onSubmit={onSubmit}
-        className="flex gap-2 border-t border-zinc-200 p-3 dark:border-zinc-800"
-      >
+      <form onSubmit={onSubmit} className="flex gap-2 border-t border-line p-3">
         <label htmlFor={inputId} className="sr-only">
           Your question
         </label>
@@ -199,13 +194,13 @@ export default function Chat({
           maxLength={MAX_USER_CHARS}
           placeholder="Ask about Ofir..."
           autoComplete="off"
-          className="min-w-0 flex-1 rounded-full border border-zinc-300 bg-transparent px-4 py-2 outline-none focus:border-zinc-500 dark:border-zinc-700"
+          className="min-w-0 flex-1 rounded-lg border border-line bg-transparent px-3 py-2 text-base text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-sm"
         />
         {busy ? (
           <button
             type="button"
             onClick={() => void stop()}
-            className="rounded-full border border-zinc-300 px-4 py-2 font-medium dark:border-zinc-700"
+            className="rounded-lg border border-line px-4 py-2 text-sm font-medium"
           >
             Stop
           </button>
@@ -213,7 +208,7 @@ export default function Chat({
           <button
             type="submit"
             disabled={!input.trim()}
-            className="rounded-full bg-zinc-900 px-4 py-2 font-medium text-white disabled:opacity-40 dark:bg-zinc-100 dark:text-zinc-900"
+            className="rounded-lg bg-ink px-4 py-2 text-sm font-medium text-page transition-opacity disabled:opacity-40"
           >
             Send
           </button>

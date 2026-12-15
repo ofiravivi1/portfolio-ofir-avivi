@@ -1,22 +1,25 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import ThemeToggle from "./theme-toggle";
 
 const links = [
-  { href: "#home", label: "Home" },
   { href: "#about", label: "About" },
   { href: "#skills", label: "Skills" },
   { href: "#projects", label: "Projects" },
   { href: "#contact", label: "Contact" },
 ];
 
+// Every section in page order; the name at the top of the menu bar links home.
+const sectionIds = ["home", ...links.map((link) => link.href.slice(1))];
+
 // A section counts as current once its top passes this line, just below the
-// fixed menu bar.
+// menu bar.
 const ACTIVE_LINE = 96;
 
 function findCurrentSection(): string | null {
-  const sections = links
-    .map((link) => document.getElementById(link.href.slice(1)))
+  const sections = sectionIds
+    .map((id) => document.getElementById(id))
     .filter((section) => section !== null);
   if (sections.length === 0) return null;
 
@@ -59,30 +62,43 @@ export default function NavBar() {
   }, []);
 
   return (
-    <header className="fixed inset-x-0 top-0 z-10 bg-white/80 backdrop-blur dark:bg-black/80">
-      <nav
-        aria-label="Main"
-        className="mx-auto flex h-16 max-w-2xl items-center gap-3 overflow-x-auto pl-3 text-sm [scrollbar-width:none] after:w-14 after:shrink-0 after:content-[''] sm:after:hidden sm:justify-center sm:gap-8 sm:px-6 sm:text-base"
-      >
-        {links.map((link) => {
-          const isActive = active === link.href;
-          return (
-            <a
-              key={link.href}
-              href={link.href}
-              onClick={() => setActive(link.href)}
-              aria-current={isActive ? "location" : undefined}
-              className={`relative py-1 font-medium transition-colors after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-center after:rounded-full after:bg-current after:transition-transform after:duration-300 hover:text-black dark:hover:text-white ${
-                isActive
-                  ? "text-black after:scale-x-100 dark:text-white"
-                  : "text-zinc-600 after:scale-x-0 dark:text-zinc-400"
-              }`}
-            >
-              {link.label}
-            </a>
-          );
-        })}
-      </nav>
+    <header className="sticky top-0 z-20 border-b border-line/60 bg-page">
+      <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-x-9 gap-y-2 px-5 py-3 sm:px-8 sm:py-5">
+        <a
+          href="#home"
+          onClick={() => setActive("#home")}
+          className="font-serif text-[26px] font-semibold tracking-wide"
+        >
+          Ofir <em className="text-accent">A.</em>
+        </a>
+        <nav
+          aria-label="Main"
+          className="order-3 w-full sm:order-2 sm:ms-auto sm:w-auto"
+        >
+          <ul className="flex justify-between text-xs tracking-[0.15em] uppercase min-[390px]:text-[13px] sm:justify-end sm:gap-9 sm:text-sm sm:tracking-[0.14em]">
+            {links.map((link) => {
+              const isActive = active === link.href;
+              return (
+                <li key={link.href}>
+                  <a
+                    href={link.href}
+                    onClick={() => setActive(link.href)}
+                    aria-current={isActive ? "location" : undefined}
+                    className={`underline-grow inline-block py-2 hover:text-accent ${
+                      isActive ? "text-accent" : ""
+                    }`}
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        <div className="order-2 sm:order-3">
+          <ThemeToggle />
+        </div>
+      </div>
     </header>
   );
 }

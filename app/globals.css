@@ -3,30 +3,161 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --page: #fbf8f6;
+  --ink: #2b2626;
+  --body: #4a4343;
+  --muted: #6e6464;
+  --accent: #9c5662;
+  --line: #e3cdd0;
+  --frame: #d9b8bd;
+  --ornament: #c9a3a9;
+  --band: #f4ecea;
+  --card: #fff;
+  --card-line: #eee2e1;
+  --card-hover: #c98a95;
+  --card-ring: #c98a9529;
+  --card-shadow: #9c566229;
+  --pill: #f7eeee;
+  --pill-line: #ebd5d8;
+  --pill-text: #5e4a4d;
+  --badge: #f4e3e5;
+  --badge-text: #87424f;
+  --contact: #2b2626;
+  --contact-text: #fbf8f6;
+  --contact-body: #dcd3d3;
+  --contact-accent: #e3c3c8;
+  --contact-button: #fbf8f6;
+  --contact-button-text: #2b2626;
+  --contact-line: #6e5a5d;
   color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --background: #0a0a0a;
-  --foreground: #ededed;
+  --page: #1c1819;
+  --ink: #f3ecea;
+  --body: #cfc5c4;
+  --muted: #a89d9c;
+  --accent: #e0aeb6;
+  --line: #4a3b3e;
+  --frame: #5a4448;
+  --ornament: #8e6e74;
+  --band: #231e1f;
+  --card: #252021;
+  --card-line: #3a3033;
+  --card-hover: #c98a95;
+  --card-ring: #e0aeb62e;
+  --card-shadow: #00000080;
+  --pill: #2c2426;
+  --pill-line: #4a3b3e;
+  --pill-text: #e3d6d6;
+  --badge: #3a2a2e;
+  --badge-text: #f0c6cc;
+  --contact: #262022;
+  --contact-text: #f3ecea;
+  --contact-body: #dcd3d3;
+  --contact-accent: #e3c3c8;
+  --contact-button: #e0aeb6;
+  --contact-button-text: #1c1819;
+  --contact-line: #6e5a5d;
   color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  --color-page: var(--page);
+  --color-ink: var(--ink);
+  --color-body: var(--body);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-line: var(--line);
+  --color-frame: var(--frame);
+  --color-ornament: var(--ornament);
+  --color-band: var(--band);
+  --color-card: var(--card);
+  --color-card-line: var(--card-line);
+  --color-card-hover: var(--card-hover);
+  --color-pill: var(--pill);
+  --color-pill-line: var(--pill-line);
+  --color-pill-text: var(--pill-text);
+  --color-badge: var(--badge);
+  --color-badge-text: var(--badge-text);
+  --color-contact: var(--contact);
+  --color-contact-text: var(--contact-text);
+  --color-contact-body: var(--contact-body);
+  --color-contact-accent: var(--contact-accent);
+  --color-contact-button: var(--contact-button);
+  --color-contact-button-text: var(--contact-button-text);
+  --color-contact-line: var(--contact-line);
+  --font-sans: var(--font-jost), system-ui, sans-serif;
+  --font-serif: var(--font-cormorant), Georgia, serif;
 }
 
 html {
-  scroll-padding-top: 4rem;
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-jost), system-ui, sans-serif;
+}
+
+/* A soft ring and shadow around a project card on hover. */
+.card-glow:hover {
+  box-shadow:
+    0 0 0 4px var(--card-ring),
+    0 22px 44px var(--card-shadow);
+}
+
+/* Text and buttons in the opening section slide up into view. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise {
+  animation: rise 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* The name appears from left to right, as if being written. */
+@keyframes write {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.write {
+  animation: write 1.3s cubic-bezier(0.6, 0.1, 0.3, 1) 0.3s both;
+}
+
+/* A thin line that grows under a link on hover. */
+.underline-grow {
+  background: linear-gradient(var(--accent), var(--accent)) left bottom / 0 1px
+    no-repeat;
+  transition: background-size 0.35s;
+}
+
+.underline-grow:hover,
+.underline-grow:focus-visible,
+.underline-grow[aria-current] {
+  background-size: 100% 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .rise,
+  .write {
+    animation: none;
+  }
 }

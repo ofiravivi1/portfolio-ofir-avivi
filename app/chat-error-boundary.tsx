@@ -24,7 +24,7 @@ export default class ChatErrorBoundary extends Component<Props, State> {
       return (
         <p
           role="alert"
-          className="rounded-2xl border border-zinc-200 p-4 text-zinc-600 dark:border-zinc-800 dark:text-zinc-400"
+          className="rounded-2xl border border-line p-4 text-muted"
         >
           The chat is unavailable right now.
         </p>
