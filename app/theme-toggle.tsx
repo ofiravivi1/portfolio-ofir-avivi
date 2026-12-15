@@ -1,6 +1,6 @@
 "use client";
 
-import { BsMoonFill, BsSunFill } from "react-icons/bs";
+import { LuMoon, LuSun } from "react-icons/lu";
 
 export default function ThemeToggle() {
   function toggleTheme() {
@@ -19,10 +19,11 @@ export default function ThemeToggle() {
       type="button"
       onClick={toggleTheme}
       aria-label="Switch between light and dark mode"
-      className="fixed top-2 right-4 z-20 rounded-full border border-zinc-200 bg-white p-3 text-zinc-800 transition-colors hover:bg-zinc-100 dark:border-zinc-800 dark:bg-black dark:text-zinc-100 dark:hover:bg-zinc-900"
+      title="Switch between light and dark mode"
+      className="flex size-11 items-center justify-center rounded-full border border-line text-ink transition duration-500 hover:-rotate-[25deg] hover:border-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:hover:rotate-0"
     >
-      <BsSunFill size={20} aria-hidden="true" className="hidden dark:block" />
-      <BsMoonFill size={18} aria-hidden="true" className="block dark:hidden" />
+      <LuSun aria-hidden="true" className="hidden size-[18px] dark:block" />
+      <LuMoon aria-hidden="true" className="block size-[18px] dark:hidden" />
     </button>
   );
 }
