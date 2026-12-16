@@ -186,7 +186,7 @@ export default function Home() {
               className="absolute -top-3 right-3 bottom-3 -left-3 rounded-t-[200px] rounded-b-xl border border-frame"
             />
             <Image
-              src="/ofir.webp"
+              src="/ofir-portrait.webp"
               alt="Ofir Avivi"
               width={220}
               height={280}
