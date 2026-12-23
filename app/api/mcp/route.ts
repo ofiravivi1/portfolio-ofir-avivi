@@ -1,6 +1,10 @@
 import { createMcpHandler } from "mcp-handler";
 import { z } from "zod";
+import { readBodyWithLimit } from "@/lib/chat/read-body";
 import { projects } from "@/lib/projects";
+
+/** Largest request accepted, in bytes. Real MCP messages are far smaller. */
+const MAX_BODY_BYTES = 20_000;
 
 // Public and read-only: every tool here returns only what the site already shows.
 const handler = createMcpHandler(
@@ -10,7 +14,7 @@ const handler = createMcpHandler(
       {
         title: "List Ofir's projects",
         description:
-          "Lists all of Ofir Avivi's software projects from the portfolio site, with a description, technologies, GitHub link and whether each is still in progress. Use it for any question about what Ofir has built or which technologies the projects use. Takes no arguments.",
+          "Lists the projects shown on the home page of Ofir Avivi's portfolio site, with a description, technologies, GitHub link and whether each is still in progress. Use it for questions about what Ofir has built or which technologies the projects use. These are selected projects and Ofir may have others, so do not say a project does not exist because it is missing here. Takes no arguments.",
         inputSchema: z.strictObject(
           {},
           {
@@ -31,7 +35,49 @@ const handler = createMcpHandler(
       },
     );
   },
-  { serverInfo: { name: "ofir-avivi-portfolio", version: "1.0.0" } },
+  {
+    serverInfo: { name: "ofir-avivi-portfolio", version: "1.0.0" },
+    // The tool list never changes while the server runs, so there is nothing
+    // to subscribe to. Without this, anyone could hold connections open.
+    maxSubscriptions: 0,
+  },
 );
 
-export { handler as GET, handler as POST };
+/** An error in the JSON-RPC shape that MCP clients expect. */
+function errorResponse(status: number, code: number, message: string) {
+  return Response.json(
+    { jsonrpc: "2.0", error: { code, message }, id: null },
+    { status },
+  );
+}
+
+export async function POST(request: Request): Promise<Response> {
+  let body: string | null;
+  try {
+    body = await readBodyWithLimit(request, MAX_BODY_BYTES);
+  } catch (error) {
+    console.error("[mcp] could not read request body", {
+      name: error instanceof Error ? error.name : typeof error,
+    });
+    return errorResponse(400, -32700, "Could not read the request. Try again.");
+  }
+  if (body === null) {
+    return errorResponse(
+      413,
+      -32600,
+      `Request too large. Keep it under ${MAX_BODY_BYTES} bytes.`,
+    );
+  }
+
+  // The body can be read only once, so the handler gets a copy of the request.
+  return handler(
+    new Request(request.url, {
+      method: "POST",
+      headers: request.headers,
+      body,
+      signal: request.signal,
+    }),
+  );
+}
+
+export { handler as GET };
