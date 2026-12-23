@@ -1,20 +1,27 @@
 // @vitest-environment node
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { POST } from "@/app/api/mcp/route";
 import { projects } from "@/lib/projects";
 
-/** Sends one MCP message to the route, like a client would. */
-async function callMcp(method: string, params: object = {}) {
-  const response = await POST(
+vi.mock("server-only", () => ({}));
+
+function send(message: object, headers: Record<string, string> = {}) {
+  return POST(
     new Request("http://localhost/api/mcp", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json, text/event-stream",
+        ...headers,
       },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, ...message }),
     }),
   );
+}
+
+/** Sends one MCP message to the route, like a client would. */
+async function callMcp(method: string, params: object = {}) {
+  const response = await send({ method, params });
   expect(response.status).toBe(200);
   const text = await response.text();
   // The answer is either plain JSON or one server-sent event with JSON in it.
@@ -59,4 +66,40 @@ test("an unknown tool is an error", async () => {
     arguments: {},
   });
   expect(reply.result?.isError ?? Boolean(reply.error)).toBe(true);
+});
+
+test("the description says there may be other projects", async () => {
+  const { result } = await callMcp("tools/list");
+  expect(result.tools[0].description).toContain("may have others");
+});
+
+test("a request that is too large is refused", async () => {
+  const response = await send({
+    method: "tools/call",
+    params: { name: "list_projects", arguments: { x: "a".repeat(20_000) } },
+  });
+  expect(response.status).toBe(413);
+  expect((await response.json()).error.message).toContain("too large");
+});
+
+test("nobody can hold a connection open by subscribing", async () => {
+  const response = await send(
+    {
+      method: "subscriptions/listen",
+      params: {
+        notifications: { toolsListChanged: true },
+        _meta: {
+          "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+          "io.modelcontextprotocol/clientInfo": { name: "test", version: "1" },
+          "io.modelcontextprotocol/clientCapabilities": {},
+        },
+      },
+    },
+    {
+      "MCP-Protocol-Version": "2026-07-28",
+      "Mcp-Method": "subscriptions/listen",
+    },
+  );
+  // Reading to the end only finishes if the server closes the connection.
+  expect(await response.text()).toContain('"error"');
 });
