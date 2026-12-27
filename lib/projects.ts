@@ -32,7 +32,7 @@ export const projects: Project[] = [
       "A chat server for up to five users with private messages, a terminal client and a NiceGUI web interface, plus Wireshark captures analyzing the HTTP and TCP traffic.",
     tech: ["Python", "TCP sockets", "NiceGUI", "Wireshark"],
     repo: "https://github.com/ofiravivi1/client-server-project-",
-    link: "https://github.com/ofiravivi1/client-server-project-/blob/main/demo/demo.mp4",
+    link: "https://ofiravivi1.github.io/client-server-project-/demo/demo.mp4",
   },
   {
     title: "Fashion MNIST Classifier",

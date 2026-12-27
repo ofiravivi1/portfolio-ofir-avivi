@@ -54,7 +54,7 @@ test("only projects with a demo show a Link", () => {
   render(<Page />);
   const links = screen.getAllByRole("link", { name: /^Link to the/ });
   expect(links.map((link) => link.getAttribute("href"))).toEqual([
-    "https://github.com/ofiravivi1/client-server-project-/blob/main/demo/demo.mp4",
+    "https://ofiravivi1.github.io/client-server-project-/demo/demo.mp4",
     "https://ofiravivi1.github.io/Machine_Learning_Project/demo/",
   ]);
   expect(links[0].textContent).toContain("Link");
