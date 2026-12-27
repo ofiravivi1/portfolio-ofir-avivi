@@ -3,7 +3,7 @@ export type Project = {
   description: string;
   tech: string[];
   repo: string;
-  /** A live page where visitors can try the project, if there is one. */
+  /** A demo of the project (a live page or a video), if there is one. */
   link?: string;
   inProgress?: boolean;
 };
@@ -32,6 +32,7 @@ export const projects: Project[] = [
       "A chat server for up to five users with private messages, a terminal client and a NiceGUI web interface, plus Wireshark captures analyzing the HTTP and TCP traffic.",
     tech: ["Python", "TCP sockets", "NiceGUI", "Wireshark"],
     repo: "https://github.com/ofiravivi1/client-server-project-",
+    link: "https://github.com/ofiravivi1/client-server-project-/blob/main/demo/demo.mp4",
   },
   {
     title: "Fashion MNIST Classifier",

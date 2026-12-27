@@ -14,7 +14,7 @@ const handler = createMcpHandler(
       {
         title: "List Ofir's projects",
         description:
-          "Lists the projects shown on the home page of Ofir Avivi's portfolio site, with a description, technologies, GitHub link, live demo link when there is one, and whether each is still in progress. Use it for questions about what Ofir has built or which technologies the projects use. These are selected projects and Ofir may have others, so do not say a project does not exist because it is missing here. Takes no arguments.",
+          "Lists the projects shown on the home page of Ofir Avivi's portfolio site, with a description, technologies, GitHub link, demo link (a live page or a video) when there is one, and whether each is still in progress. Use it for questions about what Ofir has built or which technologies the projects use. These are selected projects and Ofir may have others, so do not say a project does not exist because it is missing here. Takes no arguments.",
         inputSchema: z.strictObject(
           {},
           {
