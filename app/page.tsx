@@ -242,21 +242,40 @@ export default function Home() {
                       </li>
                     ))}
                   </ul>
-                  <a
-                    href={project.repo}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${project.title} on GitHub`}
-                    className="underline-grow mt-auto self-start pt-3 pb-1 text-sm tracking-[0.1em] uppercase outline-none hover:text-accent focus-visible:text-accent"
-                  >
-                    View on GitHub
-                    <span
-                      aria-hidden="true"
-                      className="ms-1.5 inline-block transition-transform duration-300 group-hover:translate-x-1"
+                  <div className="mt-auto flex flex-wrap gap-x-8">
+                    <a
+                      href={project.repo}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${project.title} on GitHub`}
+                      className="underline-grow pt-3 pb-1 text-sm tracking-[0.1em] uppercase outline-none hover:text-accent focus-visible:text-accent"
                     >
-                      →
-                    </span>
-                  </a>
+                      View on GitHub
+                      <span
+                        aria-hidden="true"
+                        className="ms-1.5 inline-block transition-transform duration-300 group-hover:translate-x-1"
+                      >
+                        →
+                      </span>
+                    </a>
+                    {project.link && (
+                      <a
+                        href={project.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Link to the ${project.title} demo`}
+                        className="underline-grow pt-3 pb-1 text-sm tracking-[0.1em] uppercase outline-none hover:text-accent focus-visible:text-accent"
+                      >
+                        Link
+                        <span
+                          aria-hidden="true"
+                          className="ms-1.5 inline-block transition-transform duration-300 group-hover:translate-x-1"
+                        >
+                          →
+                        </span>
+                      </a>
+                    )}
+                  </div>
                 </article>
               </li>
             ))}

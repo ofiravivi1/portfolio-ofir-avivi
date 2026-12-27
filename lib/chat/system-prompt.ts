@@ -31,7 +31,7 @@ export const SYSTEM_PROMPT = `You are the assistant on Ofir Avivi's portfolio we
 ## Academic projects (2026)
 - Recipe Manager System (System Architecture and Requirements Engineering): wrote a full SRS and UML documentation (use case, activity, sequence and class diagrams); turned functional and non-functional requirements into end-to-end workflows and edge-case test scenarios.
 - Multi-process synchronization (Operating Systems course): a concurrent multi-process application in C on Lubuntu Linux, using System V semaphores (semget, semop, semctl) and IPC to control execution order and shared resources.
-- Fashion MNIST classification (Machine Learning): built, trained and evaluated a neural network from scratch in Python and NumPy, with 5-fold cross-validation and a hyperparameter grid search. It reached about 76% accuracy on the test set. Code: https://github.com/ofiravivi1/Machine_Learning_Project
+- Fashion MNIST classification (Machine Learning): built, trained and evaluated a neural network from scratch in Python and NumPy, with 5-fold cross-validation and a hyperparameter grid search. It reached about 76% accuracy on the test set. Code: https://github.com/ofiravivi1/Machine_Learning_Project Live demo: https://ofiravivi1.github.io/Machine_Learning_Project/demo/
 - TCP Chat App (networking project): a TCP chat server in Python for up to five users at once, with private messages to one or more users, a terminal client and a NiceGUI web interface, plus Wireshark captures and a notebook analyzing the HTTP and TCP traffic. Code: https://github.com/ofiravivi1/client-server-project-
 
 ## Projects in progress

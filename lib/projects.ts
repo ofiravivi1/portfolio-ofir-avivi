@@ -3,6 +3,8 @@ export type Project = {
   description: string;
   tech: string[];
   repo: string;
+  /** A live page where visitors can try the project, if there is one. */
+  link?: string;
   inProgress?: boolean;
 };
 
@@ -37,5 +39,6 @@ export const projects: Project[] = [
       "A neural network built from scratch with NumPy only, with hand-written forward and backpropagation, tuned with grid search and 5-fold cross-validation. Reaches about 76% accuracy on the test set.",
     tech: ["Python", "NumPy", "Jupyter"],
     repo: "https://github.com/ofiravivi1/Machine_Learning_Project",
+    link: "https://ofiravivi1.github.io/Machine_Learning_Project/demo/",
   },
 ];
