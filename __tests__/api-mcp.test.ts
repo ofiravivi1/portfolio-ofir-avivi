@@ -103,3 +103,21 @@ test("nobody can hold a connection open by subscribing", async () => {
   // Reading to the end only finishes if the server closes the connection.
   expect(await response.text()).toContain('"error"');
 });
+
+test("list_projects points to a page that shows its result as cards", async () => {
+  const { result: list } = await callMcp("tools/list");
+  const uri = list.tools[0]._meta.ui.resourceUri;
+  expect(uri).toMatch(/^ui:\/\//);
+
+  const { result: read } = await callMcp("resources/read", { uri });
+  expect(read.contents[0].mimeType).toBe("text/html;profile=mcp-app");
+  expect(read.contents[0].text).toContain("<!doctype html>");
+
+  const { result } = await callMcp("tools/call", {
+    name: "list_projects",
+    arguments: {},
+  });
+  expect(result.structuredContent.projects).toEqual(
+    JSON.parse(result.content[0].text),
+  );
+});

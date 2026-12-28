@@ -2,6 +2,11 @@ import { createMcpHandler } from "mcp-handler";
 import { z } from "zod";
 import { readBodyWithLimit } from "@/lib/chat/read-body";
 import { projects } from "@/lib/projects";
+import {
+  MCP_APP_MIME_TYPE,
+  PROJECTS_CARD_URI,
+  projectsCardHtml,
+} from "@/lib/projects-card";
 
 /** Largest request accepted, in bytes. Real MCP messages are far smaller. */
 const MAX_BODY_BYTES = 20_000;
@@ -23,6 +28,12 @@ const handler = createMcpHandler(
           },
         ),
         annotations: { readOnlyHint: true, openWorldHint: false },
+        // Apps that support MCP Apps show the result as cards. The second key
+        // is the old name of the first, for apps that still look for it.
+        _meta: {
+          ui: { resourceUri: PROJECTS_CARD_URI },
+          "ui/resourceUri": PROJECTS_CARD_URI,
+        },
       },
       async () => {
         const list = projects.map(({ inProgress = false, ...project }) => ({
@@ -30,9 +41,30 @@ const handler = createMcpHandler(
           inProgress,
         }));
         return {
+          // The text is for the model and for apps that show no cards.
           content: [{ type: "text", text: JSON.stringify(list, null, 2) }],
+          structuredContent: { projects: list },
         };
       },
+    );
+
+    server.registerResource(
+      "Project cards",
+      PROJECTS_CARD_URI,
+      {
+        description: "Shows the result of list_projects as cards.",
+        mimeType: MCP_APP_MIME_TYPE,
+      },
+      async () => ({
+        contents: [
+          {
+            uri: PROJECTS_CARD_URI,
+            mimeType: MCP_APP_MIME_TYPE,
+            text: projectsCardHtml,
+            _meta: { ui: { prefersBorder: true } },
+          },
+        ],
+      }),
     );
   },
   {
