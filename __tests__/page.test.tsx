@@ -77,3 +77,20 @@ test("the home page has contact links", () => {
     screen.getByRole("link", { name: /LinkedIn/ }).getAttribute("href"),
   ).toBe("https://www.linkedin.com/in/ofir-avivi-843171280/");
 });
+
+test("the home page shows how to connect an AI to the site", () => {
+  render(<Page />);
+  const heading = screen.getByRole("heading", {
+    level: 2,
+    name: "Ask your AI",
+  });
+  expect(heading.closest("section")?.id).toBe("ask-your-ai");
+  const section = within(heading.closest("section")!);
+  expect(
+    section.getByText("https://portfolio-ofir-avivi.vercel.app/api/mcp"),
+  ).toBeDefined();
+  expect(section.getByRole("button", { name: /copy/i })).toBeDefined();
+  expect(
+    section.getByRole("link", { name: /Connectors/ }).getAttribute("href"),
+  ).toBe("https://claude.ai/settings/connectors");
+});

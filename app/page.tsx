@@ -17,6 +17,10 @@ import { SiC, SiCplusplus } from "react-icons/si";
 import { projects } from "@/lib/projects";
 import ChatLauncher from "./chat-launcher";
 import { ChatProvider } from "./chat-provider";
+import CopyAddress from "./copy-address";
+
+/** The public address of the site's MCP server (app/api/mcp). */
+const MCP_ADDRESS = "https://portfolio-ofir-avivi.vercel.app/api/mcp";
 
 const skills: { name: string; icon: IconType }[] = [
   { name: "HTML", icon: FaHtml5 },
@@ -280,6 +284,38 @@ export default function Home() {
               </li>
             ))}
           </ul>
+        </section>
+
+        <section
+          id="ask-your-ai"
+          aria-labelledby="ask-your-ai-heading"
+          className="w-full scroll-mt-28 bg-band px-6 pt-22 pb-24 text-center sm:scroll-mt-24 sm:px-8"
+        >
+          <SectionHeading id="ask-your-ai-heading">
+            Ask your <em>AI</em>
+          </SectionHeading>
+          <div className="mx-auto max-w-[720px]">
+            <p className="mt-9 mb-9 text-lg leading-[1.7] font-light text-body">
+              I built an MCP server for this site, so AI assistants like Claude
+              can get information straight from it. Connect yours with this
+              address:
+            </p>
+            <CopyAddress address={MCP_ADDRESS} />
+            <p className="mt-8 leading-[1.75] font-light text-body">
+              In Claude, open{" "}
+              <a
+                href="https://claude.ai/settings/connectors"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Connectors (opens in a new tab)"
+                className="text-accent underline underline-offset-4 outline-none hover:opacity-85 focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                Connectors
+              </a>
+              , add a custom connector and paste the address. Then ask away, for
+              example: “What has Ofir built?”
+            </p>
+          </div>
         </section>
 
         <section
